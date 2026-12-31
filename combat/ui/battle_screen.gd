@@ -50,6 +50,7 @@ func _ready() -> void:
 	var setup := SetupPanel.new()
 	center.add_child(setup)
 	setup.options_pressed.connect(options.open)
+	setup.lobby_pressed.connect(Events.change_map.bind("res://lobby/lobby.tscn"))
 	setup.start.connect(func() -> void:
 		center.queue_free()
 		_start())
@@ -395,9 +396,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	if event.keycode == KEY_ESCAPE: # Backs out of one thing at a time, then opens the options
-		if options.visible:
-			options.close()
-		elif skill_id != "":
+		if skill_id != "":
 			_cancel()
 		else:
 			options.open()

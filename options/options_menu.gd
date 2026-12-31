@@ -13,6 +13,7 @@ var _blip := AudioStreamPlayer.new()
 func _ready() -> void:
 	layer = 10
 	visible = false
+	process_mode = Node.PROCESS_MODE_ALWAYS # Maps pause while the menu is open
 	_blip.stream = _make_blip()
 	_blip.bus = Settings.SFX_BUS
 	add_child(_blip)
@@ -97,6 +98,12 @@ func open() -> void:
 func close() -> void:
 	_slider.release_focus()
 	visible = false
+
+
+func _unhandled_input(event: InputEvent) -> void:
+	if visible and event.is_action_pressed("ui_cancel"):
+		get_viewport().set_input_as_handled()
+		close()
 
 
 func _on_volume_changed(value: float) -> void:
