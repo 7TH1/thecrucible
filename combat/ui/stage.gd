@@ -3,8 +3,8 @@ extends Node3D
 ## The popup-book set: an open book on a desk, paper scenery, and one standing card per fighter.
 
 const PAPER := Color("dccfae")
-const HERO_X: Array[float] = [-5.75, -4.25, -2.75]
-const ENEMY_X := {1: [2.6], 4: [-0.1, 1.7, 3.4, 5.1], 5: [-0.75, 0.85, 2.45, 4.05, 5.65]}
+const HERO_X: Array[float] = [-6.39, -4.72, -3.06]
+const ENEMY_X := {1: [2.89], 4: [-0.11, 1.89, 3.78, 5.67], 5: [-0.83, 0.94, 2.72, 4.5, 6.28]}
 
 var camera := Camera3D.new()
 var cards := {} ## CombatUnit -> Sprite3D
@@ -31,7 +31,7 @@ func _ready() -> void:
 
 	camera.position = Vector3(0, 4.1, 11.5)
 	camera.rotation_degrees = Vector3(-17.5, 0, 0)
-	camera.fov = 36
+	camera.fov = 39.7
 	var lens := CameraAttributesPractical.new()
 	lens.dof_blur_far_enabled = true
 	lens.dof_blur_far_distance = 14.0
