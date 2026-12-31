@@ -15,12 +15,14 @@ var hero: CombatUnit
 var skill_id := ""
 var picks: Array[Dictionary] = [] ## Targets chosen so far for a multi-target attack.
 var busy := true
+var options := OptionsMenu.new()
 
 var _bottom := PanelContainer.new()
 var _summary := UiStyle.label("", 13)
 var _skills := GridContainer.new()
 var _info := UiStyle.label("", 13)
 var _end_turn: Button
+var _options_button: Button
 var _round_label := UiStyle.label("", 18)
 var _queue_box := VBoxContainer.new()
 var _queue_panel := PanelContainer.new()
@@ -37,6 +39,7 @@ func _ready() -> void:
 	ui.theme = UiStyle.make_theme()
 	ui.mouse_filter = Control.MOUSE_FILTER_IGNORE
 	layer.add_child(ui)
+	add_child(options)
 	if _skip_setup:
 		_skip_setup = false
 		_start()
@@ -46,6 +49,7 @@ func _ready() -> void:
 	ui.add_child(center)
 	var setup := SetupPanel.new()
 	center.add_child(setup)
+	setup.options_pressed.connect(options.open)
 	setup.start.connect(func() -> void:
 		center.queue_free()
 		_start())
@@ -105,6 +109,8 @@ func _build_ui() -> void:
 	top.add_child(speed)
 	top.add_child(UiStyle.button("Log", func() -> void: _log.get_parent().visible = not _log.get_parent().visible))
 	top.add_child(UiStyle.button("Change team", _leave.bind(false)))
+	_options_button = UiStyle.button("Options", options.open)
+	top.add_child(_options_button)
 
 	_queue_panel.position = Vector2(12, 48)
 	_queue_panel.custom_minimum_size.x = 340
@@ -333,7 +339,7 @@ func _show_default_info() -> void:
 	elif skill_id != "":
 		_info.text = _skill_text(skill_id) + "\nPick a target. Esc cancels."
 	else:
-		_info.text = "Pick a skill, then a target. Click an enemy's declared attack to match that one.\n\nKeys: 1 to 8 skills, Tab next hero, Space end turn."
+		_info.text = "Pick a skill, then a target. Click an enemy's declared attack to match that one.\n\nKeys: 1 to 8 skills, Tab next hero, Space end turn, Esc options."
 
 
 func _intent_hovered(n: Intent) -> void:
@@ -381,17 +387,24 @@ func _show_forecast(e: CombatUnit, n: Intent) -> void:
 
 ## Right click cancels anywhere. Fighters and panels keep mouse clicks from reaching _unhandled_input().
 func _input(event: InputEvent) -> void:
-	if battle != null and not busy and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+	if battle != null and not busy and not options.visible and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
 		_cancel()
 
 
 func _unhandled_input(event: InputEvent) -> void:
-	if battle == null or busy:
-		return
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
+	if event.keycode == KEY_ESCAPE: # Backs out of one thing at a time, then opens the options
+		if options.visible:
+			options.close()
+		elif skill_id != "":
+			_cancel()
+		else:
+			options.open()
+		return
+	if battle == null or busy or options.visible:
+		return
 	match event.keycode:
-		KEY_ESCAPE: _cancel()
 		KEY_SPACE, KEY_ENTER, KEY_KP_ENTER:
 			if not picks.is_empty():
 				_confirm_picks()

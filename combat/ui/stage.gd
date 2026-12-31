@@ -3,8 +3,14 @@ extends Node3D
 ## The popup-book set: an open book on a desk, paper scenery, and one standing card per fighter.
 
 const PAPER := Color("dccfae")
-const HERO_X: Array[float] = [-5.75, -4.25, -2.75]
-const ENEMY_X := {1: [2.6], 4: [-0.1, 1.7, 3.4, 5.1], 5: [-0.75, 0.85, 2.45, 4.05, 5.65]}
+## Where fighters stand, as x and z. Heroes keep to the left page and enemies to the right one.
+## Big groups stand in two rows, so the name plates of the back row fit between the fighters in front.
+const HERO_SPOTS: Array[Vector2] = [Vector2(-6.16, -0.3), Vector2(-3.79, 0.4), Vector2(-1.85, -0.3)]
+const ENEMY_SPOTS := {
+	1: [Vector2(3.9, 0)],
+	4: [Vector2(1.19, -1.0), Vector2(2.87, 0.4), Vector2(5.25, -1.0), Vector2(6.58, 0.4)],
+	5: [Vector2(1.07, -1.6), Vector2(2.36, 0.4), Vector2(4.41, -1.6), Vector2(5.23, 0.4), Vector2(7.74, -1.6)],
+}
 
 var camera := Camera3D.new()
 var cards := {} ## CombatUnit -> Sprite3D
@@ -31,10 +37,10 @@ func _ready() -> void:
 
 	camera.position = Vector3(0, 4.1, 11.5)
 	camera.rotation_degrees = Vector3(-17.5, 0, 0)
-	camera.fov = 36
+	camera.fov = 39.7
 	var lens := CameraAttributesPractical.new()
 	lens.dof_blur_far_enabled = true
-	lens.dof_blur_far_distance = 14.0
+	lens.dof_blur_far_distance = 14.6
 	lens.dof_blur_far_transition = 3.0
 	lens.dof_blur_near_enabled = true
 	lens.dof_blur_near_distance = 8.5
@@ -48,15 +54,15 @@ func _ready() -> void:
 
 func _build_book() -> void:
 	_box(Vector3(60, 0.2, 40), Vector3(0, -0.75, -6), Color("4a3228")) # Desk
-	_box(Vector3(15.4, 0.3, 8.6), Vector3(0, -0.5, -0.2), Color("7b2f35")) # Cover
+	_box(Vector3(18.5, 0.3, 10.3), Vector3(0, -0.5, -0.2), Color("7b2f35")) # Cover
 	for side: float in [-1.0, 1.0]:
 		for i in 3: # A few page edges on each side of the spine
-			_box(Vector3(7.3 - i * 0.08, 0.1, 8.0 - i * 0.08), Vector3(side * 3.68, -0.3 + i * 0.1, -0.2), PAPER.darkened(0.12 - i * 0.05))
-	_box(Vector3(0.07, 0.02, 7.8), Vector3(0, -0.04, -0.2), PAPER.darkened(0.45)) # Spine shadow
+			_box(Vector3(8.76 - i * 0.08, 0.1, 9.6 - i * 0.08), Vector3(side * 4.41, -0.3 + i * 0.1, -0.2), PAPER.darkened(0.12 - i * 0.05))
+	_box(Vector3(0.07, 0.02, 9.4), Vector3(0, -0.04, -0.2), PAPER.darkened(0.45)) # Spine shadow
 	# Labyrinth walls in layers, darker towards the back.
 	var layers := [
-		[-3.6, Color("5b5273"), [[-6.1, 2.6, 3.9], [-2.9, 2.0, 4.6], [0.3, 2.4, 3.6], [3.4, 2.2, 4.8], [6.2, 1.9, 3.8]]],
-		[-2.6, Color("85789c"), [[-6.6, 1.3, 2.8], [-4.4, 1.5, 3.4], [-1.2, 1.2, 2.6], [1.8, 1.5, 3.2], [5.0, 1.4, 2.9], [6.8, 1.0, 3.5]]],
+		[-4.3, Color("5b5273"), [[-7.32, 3.12, 3.9], [-3.48, 2.4, 4.6], [0.36, 2.88, 3.6], [4.08, 2.64, 4.8], [7.44, 2.28, 3.8]]],
+		[-3.1, Color("85789c"), [[-7.92, 1.56, 2.8], [-5.28, 1.8, 3.4], [-1.44, 1.44, 2.6], [2.16, 1.8, 3.2], [6, 1.68, 2.9], [8.16, 1.2, 3.5]]],
 	]
 	for layer: Array in layers:
 		for wall: Array in layer[2]:
@@ -90,10 +96,14 @@ func place(battle: Battle) -> void:
 		card.queue_free()
 	cards.clear()
 	for h in battle.heroes:
-		_add_card(h, Vector3(HERO_X[h.index], 0, 0.3 * (h.index % 2)), 1.0)
-	var spots: Array = ENEMY_X[battle.enemies.size()]
+		_add_card(h, _on_page(HERO_SPOTS[h.index]), 1.0)
+	var spots: Array = ENEMY_SPOTS[battle.enemies.size()]
 	for e in battle.enemies:
-		_add_card(e, Vector3(spots[e.index], 0, 0.3 * (e.index % 2)), Roster.ENEMIES[e.type_id].get("scale", 1.0))
+		_add_card(e, _on_page(spots[e.index]), Roster.ENEMIES[e.type_id].get("scale", 1.0))
+
+
+func _on_page(spot: Vector2) -> Vector3:
+	return Vector3(spot.x, 0, spot.y)
 
 
 func _add_card(u: CombatUnit, at: Vector3, size: float) -> void:
