@@ -128,7 +128,7 @@ func _build_ui() -> void:
 	_info.vertical_alignment = VERTICAL_ALIGNMENT_TOP
 	_info.size_flags_vertical = Control.SIZE_FILL
 	columns.add_child(_info)
-	_end_turn = UiStyle.button("End Turn", func() -> void: _on_end_turn() if picks.is_empty() else _confirm_picks())
+	_end_turn = UiStyle.button("End Turn", _on_end_turn_pressed)
 	_end_turn.custom_minimum_size = Vector2(112, 0)
 	_end_turn.add_theme_font_size_override("font_size", 18)
 	columns.add_child(_end_turn)
@@ -504,6 +504,14 @@ func _begin_round() -> void:
 		return
 	busy = false
 	_refresh()
+
+
+## The button ends the turn, or confirms the picks of a multi-target attack.
+func _on_end_turn_pressed() -> void:
+	if picks.is_empty():
+		_on_end_turn()
+	else:
+		_confirm_picks()
 
 
 func _on_end_turn() -> void:
