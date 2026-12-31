@@ -3,6 +3,7 @@ extends PanelContainer
 ## Pick three characters, a class for each, and the fight.
 
 signal start
+signal options_pressed
 
 const HELP := "Enemies declare their attacks first. Queue your own attacks to match them: the enemy you strike must fight you instead of its target. Anyone hit without a match is unguarded and takes 50% more damage, enemies included. Buffs, heals and debuffs work at once. Press End Turn to play out your queue in order."
 
@@ -40,8 +41,11 @@ func _ready() -> void:
 	options.add_child(_picker(Roster.FORMATIONS.keys(), _names(Roster.FORMATIONS), config.formation, _set_option.bind("formation")))
 	options.add_child(UiStyle.label("Difficulty"))
 	options.add_child(_picker(Roster.DIFFICULTIES.keys(), _names(Roster.DIFFICULTIES), config.difficulty, _set_option.bind("difficulty")))
+	var more := UiStyle.button("Options", options_pressed.emit)
+	more.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
+	more.custom_minimum_size = Vector2(110, 42)
+	options.add_child(more)
 	var go := UiStyle.button("Start fight", start.emit)
-	go.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	go.custom_minimum_size = Vector2(170, 42)
 	options.add_child(go)
 	_refresh()
