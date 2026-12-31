@@ -255,7 +255,7 @@ func _refresh_queue() -> void:
 		var item := battle.queue[i]
 		var row := HBoxContainer.new()
 		var where: String = ", ".join(item.enemies.map(func(e: CombatUnit) -> String: return e.display_name))
-		if item.opening:
+		if not item.openings.is_empty():
 			where += " (Opening)"
 		elif item.intents.is_empty():
 			where += " (no match)"
@@ -266,12 +266,14 @@ func _refresh_queue() -> void:
 		row.add_child(text)
 		if not battle.resolving:
 			var up := UiStyle.button("Up", func() -> void:
-				battle.move_in_queue(item.id, -1)
-				_refresh())
+				if not busy:
+					battle.move_in_queue(item.id, -1)
+					_refresh())
 			up.disabled = i == 0
 			var remove := UiStyle.button("X", func() -> void:
-				battle.unqueue(item.id)
-				_refresh())
+				if not busy:
+					battle.unqueue(item.id)
+					_refresh())
 			for b: Button in [up, remove]:
 				b.add_theme_font_size_override("font_size", 11)
 				for state: String in ["normal", "hover", "pressed", "disabled"]:
@@ -377,11 +379,15 @@ func _show_forecast(e: CombatUnit, n: Intent) -> void:
 
 # --- Input -------------------------------------------------------------------
 
+## Right click cancels anywhere. Fighters and panels keep mouse clicks from reaching _unhandled_input().
+func _input(event: InputEvent) -> void:
+	if battle != null and not busy and event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
+		_cancel()
+
+
 func _unhandled_input(event: InputEvent) -> void:
 	if battle == null or busy:
 		return
-	if event is InputEventMouseButton and event.pressed and event.button_index == MOUSE_BUTTON_RIGHT:
-		_cancel()
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	match event.keycode:
@@ -482,6 +488,7 @@ func _use(target: CombatUnit, n: Intent) -> void:
 		_refresh()
 		return
 	busy = true
+	_end_turn.disabled = true
 	await _play(battle.use_instant(hero, id, target, n))
 	if battle.outcome() != Battle.ONGOING:
 		_finish()
@@ -508,6 +515,8 @@ func _begin_round() -> void:
 
 ## The button ends the turn, or confirms the picks of a multi-target attack.
 func _on_end_turn_pressed() -> void:
+	if busy:
+		return
 	if picks.is_empty():
 		_on_end_turn()
 	else:
