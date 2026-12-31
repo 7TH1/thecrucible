@@ -53,6 +53,10 @@ func _run() -> void:
 	var screen := current_scene
 	await _until_idle(screen)
 
+	var middle := root.get_visible_rect().size.x / 2
+	check(screen.battle.heroes.all(func(u: CombatUnit) -> bool: return screen.views[u].get_rect().end.x <= middle)
+			and screen.battle.enemies.all(func(u: CombatUnit) -> bool: return screen.views[u].position.x >= middle),
+			"Each team keeps to its own page")
 	await _click(_skill_button(screen, "normal_attack"))
 	check(screen.skill_id == "normal_attack", "Clicking a skill selects it")
 	await _click(screen.views[screen.battle.enemies[0]], MOUSE_BUTTON_RIGHT)
