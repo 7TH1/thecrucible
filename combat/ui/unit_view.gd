@@ -13,6 +13,7 @@ var unit: CombatUnit
 var state := {}
 var selected := false
 var targetable := false
+var pick_text := "" ## Order in which this fighter was picked, such as "1" or "1, 3".
 var incoming := 0
 
 
@@ -67,6 +68,9 @@ func _draw() -> void:
 	draw_string(font, Vector2(bar.position.x, top + 33), text, HORIZONTAL_ALIGNMENT_CENTER, bar.size.x, 11, Color.WHITE)
 	draw_rect(Rect2(7, top + 40, size.x - 14, 6), Color(UiStyle.INK, 0.8))
 	draw_rect(Rect2(7, top + 40, (size.x - 14) * state.stamina / unit.max_stamina, 6), UiStyle.STAMINA)
+	if pick_text != "":
+		draw_rect(Rect2(1, 0, 14 + 9 * pick_text.length(), 24), UiStyle.ACCENT)
+		draw_string(font, Vector2(8, 18), pick_text, HORIZONTAL_ALIGNMENT_LEFT, -1, 17, Color.WHITE)
 	if alive:
 		_draw_chips(font, top + 53)
 		if incoming > 0:

@@ -17,6 +17,7 @@ func _init() -> void:
 	_test_queue_costs()
 	_test_class_skills()
 	_test_bait_and_multi_clash()
+	_test_picked_targets()
 	_test_every_skill_runs()
 	_test_full_fights()
 	if "report" in OS.get_cmdline_user_args():
@@ -273,6 +274,36 @@ func _test_bait_and_multi_clash() -> void:
 	b.resolve_step()
 	check(b.live_intents().is_empty(), "Flame War clashes with all three")
 	equal(b.heroes[1].hp, b.heroes[1].max_hp, "Nobody else gets hit")
+
+
+func _test_picked_targets() -> void:
+	var b := _plain(["moderator", "troll"], ["mannequin", "mannequin", "mannequin", "mannequin", "mannequin"])
+	b.intents.clear()
+	var last := _declare(b, 4, "single", 1)
+	var dez := b.heroes[0]
+	var picks: Array[Dictionary] = []
+	for i: int in [4, 1]:
+		picks.append(b.make_pick(dez, "purge", b.enemies[i], null, picks))
+	check(b.make_pick(dez, "purge", b.enemies[4], null, picks).is_empty(), "Purge can't pick an enemy twice")
+	b.queue_picks(dez, "purge", picks)
+	equal([dez.ap, last.claimed_by], [2, b.queue[0].id], "Picked targets cost once and match the enemy's attack")
+	_finish(b)
+	equal(b.enemies.map(func(e: CombatUnit) -> int: return e.warnings), [0, 1, 0, 0, 1], "Purge hits only the picked enemies")
+	b = _plain(["troll", "moderator"], ["mannequin", "curator"])
+	b.intents.clear()
+	var kit := b.heroes[0]
+	var skipped := _declare(b, 0, "single", 1)
+	var first := _declare(b, 1, "single", 1)
+	_declare(b, 1, "single", 1)
+	equal(b.max_picks("flame_war"), 3, "Flame War offers three picks")
+	picks.clear()
+	picks.append(b.make_pick(kit, "flame_war", b.enemies[1], first, picks))
+	picks.append(b.make_pick(kit, "flame_war", b.enemies[1], null, picks))
+	check(b.make_pick(kit, "flame_war", b.enemies[1], null, picks).is_empty(), "Flame War runs out of attacks to pick")
+	b.queue_picks(kit, "flame_war", picks)
+	b.end_turn()
+	b.resolve_step()
+	equal(b.live_intents(), [skipped] as Array[Intent], "Flame War leaves the attack that wasn't picked")
 
 
 func _test_every_skill_runs() -> void:

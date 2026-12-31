@@ -25,7 +25,7 @@ const SKILLS := {
 	"purge": {
 		"name": "Purge", "cost": 3, "kind": "attack", "target": "enemy", "power": 0.6, "drain": 15, "enemies": 3,
 		"warning": 1, "every": 3,
-		"text": "Attack up to 3 enemies for 60% of Power and give each 1 Warning."},
+		"text": "Attack up to 3 enemies of your choice for 60% of Power and give each 1 Warning."},
 	"mute": {
 		"name": "Mute", "cost": 2, "kind": "instant", "target": "enemy", "every": 2, "effect": "silence", "resistable": true,
 		"text": "Silence an enemy: it can't cast its next buffs or debuffs."},
@@ -74,7 +74,7 @@ const SKILLS := {
 		"text": "Your next counter this round is a critical hit."},
 	"flame_war": {
 		"name": "Flame War", "cost": 3, "kind": "attack", "target": "enemy", "power": 0.6, "drain": 15, "clashes": 3, "every": 3,
-		"text": "Clash with up to 3 declared attacks for 60% of Power each, starting with the target's."},
+		"text": "Clash with up to 3 declared attacks of your choice for 60% of Power each."},
 
 	# --- Lurker ---
 	"toxic": {

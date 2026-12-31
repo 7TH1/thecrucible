@@ -357,7 +357,56 @@ func _pay(h: CombatUnit, skill_id: String) -> void:
 		h.ready_round[skill_id] = round_number + SkillDB.every(skill_id)
 
 
+## How many targets the player may pick for a multi-target attack, or 1 for any other skill.
+func max_picks(skill_id: String) -> int:
+	var skill := SkillDB.get_skill(skill_id)
+	if skill.has("clashes"):
+		return mini(int(skill.clashes), _unclaimed().size())
+	if skill.has("enemies"):
+		return mini(int(skill.enemies), living(enemies).size())
+	return 1
+
+
+## Turns a click into one pick for a multi-target attack: {"enemy", "intent"}. Empty if it can't be picked.
+## Flame War picks declared attacks, so it can pick one enemy several times. Purge picks each enemy once.
+func make_pick(h: CombatUnit, skill_id: String, enemy: CombatUnit, intent: Intent, picks: Array[Dictionary]) -> Dictionary:
+	if not can_target(h, skill_id, enemy):
+		return {}
+	if intent != null and (not intent.live or intent.claimed_by >= 0 or intent.enemy != enemy):
+		intent = null
+	if SkillDB.get_skill(skill_id).has("clashes"):
+		var taken := picks.map(func(pick: Dictionary) -> Intent: return pick.intent)
+		if intent != null:
+			return {} if taken.has(intent) else {"enemy": enemy, "intent": intent}
+		for on_hero: bool in [true, false]:
+			for n in _unclaimed(enemy):
+				if n.targets.has(h) == on_hero and not taken.has(n):
+					return {"enemy": enemy, "intent": n}
+		return {}
+	for pick in picks:
+		if pick.enemy == enemy:
+			return {}
+	return {"enemy": enemy, "intent": intent if intent != null else _default_intent(h, enemy)}
+
+
+## Queues a multi-target attack on exactly these picks, struck in the order they were picked.
+func queue_picks(h: CombatUnit, skill_id: String, picks: Array[Dictionary]) -> Dictionary:
+	if picks.is_empty() or picks.size() > max_picks(skill_id) or why_not(h, skill_id) != "":
+		return {}
+	var item := {"id": _new_id(), "hero": h, "skill": skill_id, "enemy": picks[0].enemy, "intents": [], "enemies": [], "opening": false}
+	for pick in picks:
+		if not item.enemies.has(pick.enemy):
+			item.enemies.append(pick.enemy)
+		if pick.intent != null:
+			item.intents.append(pick.intent.id)
+			pick.intent.claimed_by = item.id
+	_pay(h, skill_id)
+	queue.append(item)
+	return item
+
+
 ## Queues an attack. With no intent given, it picks the most useful thing to strike.
+## Multi-target attacks fill their other targets automatically here. The screen uses queue_picks() instead.
 func queue_attack(h: CombatUnit, skill_id: String, enemy: CombatUnit, intent: Intent = null) -> Dictionary:
 	if why_not(h, skill_id) != "" or not SkillDB.is_attack(skill_id) or not can_target(h, skill_id, enemy):
 		return {}
