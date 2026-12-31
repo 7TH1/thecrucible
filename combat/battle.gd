@@ -345,7 +345,7 @@ func _lock(n: Intent) -> void:
 	if not item.is_empty():
 		item.intents.erase(n.id)
 		if not SkillDB.get_skill(item.skill).has("clashes"):
-			item.opening = true
+			item.openings.append(n.enemy)
 	_event("note", {"dst": n.enemy, "text": "Locked: Opening!"})
 
 
@@ -393,7 +393,7 @@ func make_pick(h: CombatUnit, skill_id: String, enemy: CombatUnit, intent: Inten
 func queue_picks(h: CombatUnit, skill_id: String, picks: Array[Dictionary]) -> Dictionary:
 	if picks.is_empty() or picks.size() > max_picks(skill_id) or why_not(h, skill_id) != "":
 		return {}
-	var item := {"id": _new_id(), "hero": h, "skill": skill_id, "enemy": picks[0].enemy, "intents": [], "enemies": [], "opening": false}
+	var item := {"id": _new_id(), "hero": h, "skill": skill_id, "enemy": picks[0].enemy, "intents": [], "enemies": [], "openings": []}
 	for pick in picks:
 		if not item.enemies.has(pick.enemy):
 			item.enemies.append(pick.enemy)
@@ -411,7 +411,7 @@ func queue_attack(h: CombatUnit, skill_id: String, enemy: CombatUnit, intent: In
 	if why_not(h, skill_id) != "" or not SkillDB.is_attack(skill_id) or not can_target(h, skill_id, enemy):
 		return {}
 	var skill := SkillDB.get_skill(skill_id)
-	var item := {"id": _new_id(), "hero": h, "skill": skill_id, "enemy": enemy, "intents": [], "enemies": [enemy], "opening": false}
+	var item := {"id": _new_id(), "hero": h, "skill": skill_id, "enemy": enemy, "intents": [], "enemies": [enemy], "openings": []}
 	if intent != null and (not intent.live or intent.claimed_by >= 0 or intent.enemy != enemy):
 		intent = null
 	if skill.has("clashes"):
@@ -430,7 +430,7 @@ func queue_attack(h: CombatUnit, skill_id: String, enemy: CombatUnit, intent: In
 	elif intent != null:
 		item.intents.append(intent.id)
 	elif free_openings(enemy) > 0:
-		item.opening = true
+		item.openings.append(enemy)
 	else:
 		var n := _default_intent(h, enemy)
 		if n != null:
@@ -470,8 +470,7 @@ func move_in_queue(id: int, by: int) -> void:
 func free_openings(enemy: CombatUnit) -> int:
 	var used := 0
 	for item in queue:
-		if item.opening and item.enemy == enemy:
-			used += 1
+		used += item.openings.count(enemy)
 	return enemy.openings - used
 
 
@@ -587,6 +586,7 @@ func _resolve_item(item: Dictionary) -> void:
 				_fight(h, n.enemy, _attack_profile(h, item.skill, n.enemy), n, false)
 		return
 	var struck := false
+	var swung := false
 	for e: CombatUnit in item.enemies:
 		if not e.alive() or not h.can_act():
 			continue
@@ -597,9 +597,12 @@ func _resolve_item(item: Dictionary) -> void:
 			if option.enemy == e and option.live:
 				n = option
 		var attack := _attack_profile(h, item.skill, e)
+		# A hero stunned or beaten before their blow lands doesn't use up or apply anything.
+		if not _fight(h, e, attack, n, item.openings.has(e)):
+			continue
+		swung = true
 		if skill.has("per_warning"):
 			e.warnings = 0
-		_fight(h, e, attack, n, item.opening)
 		if skill.has("warning") and e.alive():
 			e.warnings = mini(MAX_WARNINGS, e.warnings + int(skill.warning))
 			_event("note", {"dst": e, "text": "Warning %d/%d" % [e.warnings, MAX_WARNINGS]})
@@ -607,7 +610,7 @@ func _resolve_item(item: Dictionary) -> void:
 			for other in living(enemies):
 				other.warnings = mini(MAX_WARNINGS, other.warnings + 1)
 				_event("note", {"dst": other, "text": "Warning %d/%d" % [other.warnings, MAX_WARNINGS]})
-	if skill.get("uses_pent_up", false) and struck:
+	if skill.get("uses_pent_up", false) and swung:
 		h.stacks.pent_up = 0
 	if not struck:
 		_event("note", {"dst": h, "text": "No target left"})
@@ -633,7 +636,8 @@ func _basic_profile(u: CombatUnit) -> Dictionary:
 
 
 ## A hero's attack on an enemy: into an Opening, a clash, or a free hit on an unguarded enemy.
-func _fight(h: CombatUnit, e: CombatUnit, attack: Dictionary, n: Intent, opening: bool) -> void:
+## Returns false if the enemy struck first and the hero never got to attack.
+func _fight(h: CombatUnit, e: CombatUnit, attack: Dictionary, n: Intent, opening: bool) -> bool:
 	if opening and e.openings > 0:
 		e.openings -= 1
 		_event("note", {"dst": e, "text": "Opening!"})
@@ -644,16 +648,19 @@ func _fight(h: CombatUnit, e: CombatUnit, attack: Dictionary, n: Intent, opening
 					_add_stack(ally, e, "poison", 5)
 					break
 		_try_double(h, e, false)
-		return
+		return true
 	if n == null:
-		var options := live_intents(e)
+		# Leave attacks that another hero is lined up to match, if there is a free one.
+		var options := _unclaimed(e)
+		if options.is_empty():
+			options = live_intents(e)
 		for option in options:
 			if n == null or (option.targets.has(h) and not n.targets.has(h)):
 				n = option
 	if n == null or e.stun != CombatUnit.STUN_NONE:
 		_hit(h, e, attack, true, true)
 		_try_double(h, e, true)
-		return
+		return true
 	n.live = false
 	if not n.targets.has(h):
 		n.targets[0] = h
@@ -664,8 +671,10 @@ func _fight(h: CombatUnit, e: CombatUnit, attack: Dictionary, n: Intent, opening
 			_enemy_strikes(n, h)
 	else:
 		_enemy_strikes(n, h)
-		if h.can_act() and e.alive():
-			_hit(h, e, attack, false, true)
+		if not h.can_act() or not e.alive():
+			return false
+		_hit(h, e, attack, false, true)
+	return true
 
 
 func _unmatched(n: Intent) -> void:

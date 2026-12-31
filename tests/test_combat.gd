@@ -18,6 +18,8 @@ func _init() -> void:
 	_test_class_skills()
 	_test_bait_and_multi_clash()
 	_test_picked_targets()
+	_test_struck_first()
+	_test_shared_targets()
 	_test_every_skill_runs()
 	_test_full_fights()
 	if "report" in OS.get_cmdline_user_args():
@@ -158,7 +160,7 @@ func _test_lock_and_opening() -> void:
 	b.use_instant(b.heroes[1], "shadowban", e)
 	equal([b.live_intents().size(), e.openings], [2, 1], "Lock cancels one attack and leaves an Opening")
 	var item := b.queue_attack(b.heroes[0], "normal_attack", e)
-	check(item.opening, "An attack goes for the Opening first")
+	check(item.openings == [e], "An attack goes for the Opening first")
 	b.end_turn()
 	b.resolve_step()
 	equal(e.hp, 1000 - roundi(b.heroes[0].stat("power") * 1.5), "An Opening counts as unguarded")
@@ -172,7 +174,7 @@ func _test_lock_and_opening() -> void:
 	var target := b.live_intents()[1]
 	item = b.queue_attack(b.heroes[0], "normal_attack", b.enemies[0], target)
 	b.use_instant(b.heroes[1], "left_on_read", b.enemies[0], target)
-	check(item.opening and item.intents.is_empty(), "Locking a matched attack turns the match into an Opening strike")
+	check(item.openings == [b.enemies[0]] and item.intents.is_empty(), "Locking a matched attack turns the match into an Opening strike")
 
 
 func _test_stun() -> void:
@@ -304,6 +306,47 @@ func _test_picked_targets() -> void:
 	b.end_turn()
 	b.resolve_step()
 	equal(b.live_intents(), [skipped] as Array[Intent], "Flame War leaves the attack that wasn't picked")
+
+
+## A hero stunned before their blow lands keeps what the attack would have spent, and applies nothing.
+func _test_struck_first() -> void:
+	for skill: String in ["ban_hammer", "warn", "outburst"]:
+		var b := _plain(["shut_in" if skill == "outburst" else "moderator"], ["mannequin"])
+		b.intents.clear()
+		var h := b.heroes[0]
+		var e := b.enemies[0]
+		e.stats.speed = 99
+		e.warnings = 2
+		h.stamina = 1
+		h.stacks.pent_up = 30
+		_declare(b, 0, "single", 0)
+		b.queue_attack(h, skill, e)
+		b.end_turn()
+		b.resolve_step()
+		equal([e.hp, e.warnings, h.stacks.pent_up], [1000, 2, 30], skill + " does nothing if the hero is stunned first")
+
+
+func _test_shared_targets() -> void:
+	var b := _plain(["moderator", "lurker"], ["mannequin", "mannequin"])
+	b.intents.clear()
+	_declare(b, 0, "single", 0)
+	_declare(b, 1, "single", 0)
+	var picks: Array[Dictionary] = []
+	for e in b.enemies:
+		picks.append(b.make_pick(b.heroes[0], "purge", e, null, picks))
+	b.queue_picks(b.heroes[0], "purge", picks)
+	b.use_instant(b.heroes[1], "left_on_read", b.enemies[1])
+	equal([b.free_openings(b.enemies[0]), b.free_openings(b.enemies[1])], [0, 0], "Purge reserves the Opening on its second target")
+	b = _plain(["moderator", "troll"], ["curator"])
+	b.intents.clear()
+	var matched := _declare(b, 0, "single", 0)
+	b.queue_attack(b.heroes[0], "normal_attack", b.enemies[0], matched)
+	b.queue_attack(b.heroes[1], "normal_attack", b.enemies[0])
+	var spare := _declare(b, 0, "single", 0)
+	b.move_in_queue(b.queue[1].id, -1)
+	b.end_turn()
+	b.resolve_step()
+	equal([matched.live, spare.live], [true, false], "A spare attack is fought before one another hero is matching")
 
 
 func _test_every_skill_runs() -> void:
