@@ -7,8 +7,8 @@ const GROUP := &"walker"
 @export var speed := 6.0
 @export var acceleration := 60.0
 @export var jump_height := 1.4
-@export var rise_time := 0.2 ## Seconds from the floor to the top of the jump.
-@export var fall_time := 0.16 ## Seconds from the top back to the floor.
+@export var rise_time := 0.167 ## Seconds from the floor to the top of the jump.
+@export var fall_time := 0.133 ## Seconds from the top back to the floor.
 
 var _jump_wanted := 0.0 ## Seconds left in which an early press still counts.
 var _was_on_floor := true
