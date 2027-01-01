@@ -10,9 +10,25 @@
 #                            Places: far_left, left, center, right, far_right
 #   @hide dez                Dez folds away. "@hide all" clears everyone.
 #   @wait 0.5                A pause, in seconds.
+#   @background corridor     Shows cutscene/backgrounds/corridor.png (.jpg and .webp work too).
+#                            "@background none" goes back to showing the game.
+#
+# Choices: list them under @choice, each with the label to go to.
+#   @choice
+#   - Ask who she is -> who
+#   - Say nothing -> quiet
+#   @label who               The scene goes on here if the player picks the first one.
+#   @jump later              Goes to "@label later". Without it, the scene runs on into the next branch.
+#   @end                     Ends the scene here.
+#
+# Choices are remembered, and any later scene can ask about them:
+#   @if test_scene/who -> friendly    Goes to "@label friendly" if the player picked the option that led
+#                                     to "who" in test_scene. Otherwise the scene just goes on.
+#   Inside the same scene, "@if who -> friendly" is enough. See test_scene_later.txt for an example.
 #
 # Start it from any script with:  await Cutscenes.play("test_scene")
 
+@background corridor
 Cold stone. A corridor with no doors, and no memory of walking into it.
 @show dez left
 Dez: Okay. Who pulled the plug? I was in the middle of something.
@@ -22,10 +38,30 @@ Dez: ...Sunny? From the guild?
 @wait 0.4
 @show primordia right
 Primordia (???): How lovely. You have already found one another.
+@choice
+- "Who are you?" -> who
+- "Where are we?" -> where
+- Say nothing. -> quiet
+
+@label who
+Dez: Who are you?
+Primordia: I am Primordia. I collected you, each of you, for your potential.
+Sunny: Collected? Like... trading cards?
+@jump parlor
+
+@label where
+Dez: Where are we?
+Primordia: The Crucible. It has a purpose for you, and I am Primordia, who keeps it.
+Dez: A purpose. So there's a quest log.
+@jump parlor
+
+@label quiet
+Nobody speaks. The mannequin tilts its smooth, empty face, and waits.
 Sunny: Um. Your face is... you don't have one.
-Primordia: I am Primordia. I collected you, each of you, for your potential. This is the Crucible, and it has a purpose for you. I would explain it at length, but people so rarely stay for the whole speech.
-Dez: Collected? What does she mean, collected?
-@hide primordia
-The mannequin folds away like a page being turned.
-@show dez center
+Primordia: And yet I am told I make a strong first impression. I am Primordia.
+
+@label parlor
+Primordia: Come. We should talk somewhere warmer.
+@background parlor
+The walls fold flat, and a different room stands up in their place.
 Dez: Great. Dead, and stuck in a tutorial.
