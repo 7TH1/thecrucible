@@ -4,6 +4,7 @@ extends CanvasLayer
 ##   await Cutscenes.play("test_scene")   # Plays cutscene/scenes/test_scene.txt
 ##
 ## The game is paused while a scene plays. When it ends, play() returns and finished is sent.
+## Cutscenes.choices then holds the labels the player picked, until the next scene starts.
 
 signal started(id: String)
 ## Always sent once per play() that was accepted, so callers can safely wait for it.
@@ -15,22 +16,29 @@ const SENTENCE_PAUSE := 0.28
 const COMMA_PAUSE := 0.1
 const FAST_LINE_TIME := 0.07 ## How long a line stays up during fast forward
 const LOG_LIMIT := 200
+const CHOICE_DELAY := 0.35 ## Stops a click meant for the text from picking an option
+const ENDLESS := 10000 ## Steps without a pause before a scene counts as stuck in a loop
 
 var is_playing := false
+var choices: Array[String] = [] ## Labels picked in this scene, or the last one
 var chat_log: Array[Dictionary] = [] ## Every line so far, kept from scene to scene
 
 var _steps: Array[Dictionary] = []
+var _labels := {}
 var _next_step := 0
 var _closing := false
 var _skipped := false
 var _typing := false
 var _delay := 0.0 ## Seconds until the next letter or, after @wait, the next step
 var _waiting := false
+var _choosing := false
 var _was_paused := false
 var _cutouts := {} ## Actor id to CutsceneCutout
 
 var _root := Control.new()
+var _backdrop := Control.new()
 var _stage := Control.new()
+var _options := VBoxContainer.new()
 var _name_tag := PanelContainer.new()
 var _name := UiStyle.label("", 21)
 var _text := RichTextLabel.new()
@@ -52,7 +60,7 @@ func _ready() -> void:
 	_build_log()
 
 
-## Plays a scene and returns when it is over: true if the player saw it to the end, false if they skipped it.
+## Plays a scene and returns when it is over: true if the player saw it to the end, false if they skipped the end.
 func play(id: String) -> bool:
 	if is_playing:
 		push_error("Cutscene %s was asked for while another one is playing" % id)
@@ -60,28 +68,26 @@ func play(id: String) -> bool:
 	var script := CutsceneScript.load_scene(id)
 	for error in script.errors:
 		push_error("Cutscene %s, %s" % [id, error])
-	return await _play_steps(id, script.steps)
+	return await _play_script(id, script)
 
 
-## Ends the scene now. The lines nobody saw still go in the chat log.
+## Jumps to the next choice, or to the end if there is none. The lines nobody saw still go in the chat log.
 func skip() -> void:
-	if not is_playing or _closing:
-		return
-	for step in _steps.slice(_next_step):
-		if step.type == "say":
-			_add_to_log(step)
-	_skipped = true
-	_close()
+	if is_playing and not _closing and not _choosing:
+		_continue(true)
 
 
-func _play_steps(id: String, steps: Array[Dictionary]) -> bool:
+func _play_script(id: String, script: CutsceneScript) -> bool:
 	is_playing = true
-	_steps = steps
+	_steps = script.steps
+	_labels = script.labels
+	choices.clear()
 	_next_step = 0
 	_closing = false
 	_skipped = false
 	_waiting = false
 	_typing = false
+	_clear_options()
 	_fast.button_pressed = false
 	_log_panel.visible = false
 	_text.text = ""
@@ -102,6 +108,8 @@ func _play_steps(id: String, steps: Array[Dictionary]) -> bool:
 	for cutout: CutsceneCutout in _cutouts.values():
 		cutout.queue_free()
 	_cutouts.clear()
+	for image in _backdrop.get_children():
+		image.queue_free()
 	get_tree().paused = _was_paused
 	finished.emit(id, not seen)
 	return seen
@@ -114,10 +122,16 @@ func _close() -> void:
 	tween.tween_callback(_closed.emit)
 
 
-## Runs steps until one needs time: a spoken line or a wait.
-func _continue() -> void:
+## Runs steps until one needs time: a spoken line, a wait or a choice. Skipping only stops for choices.
+func _continue(skipping := false) -> void:
+	_waiting = false
 	_arrow.visible = false
+	var count := 0
 	while _next_step < _steps.size():
+		count += 1
+		if count > ENDLESS:
+			push_error("This cutscene jumps in circles without a choice to get out, so it was ended")
+			break
 		var step := _steps[_next_step]
 		_next_step += 1
 		match step.type:
@@ -128,14 +142,84 @@ func _continue() -> void:
 					if _cutouts.has(id):
 						_cutouts[id].fold_away()
 						_cutouts.erase(id)
+			"background":
+				_show_background(step.image)
+			"jump":
+				_next_step = _labels[step.label]
+			"end":
+				break
 			"wait":
-				_waiting = true
-				_delay = step.seconds
-				return
+				if not skipping:
+					_waiting = true
+					_delay = step.seconds
+					return
+			"choice":
+				if not step.options.is_empty():
+					_offer(step.options)
+					return
 			"say":
 				_say(step)
-				return
+				if not skipping:
+					return
+				_typing = false
+				_text.visible_characters = -1
+	_skipped = skipping
 	_close()
+
+
+## Fades to another picture, or back to the game for "".
+func _show_background(path: String) -> void:
+	var old := _backdrop.get_children()
+	var tween := create_tween()
+	if path == "":
+		for image in old:
+			tween.parallel().tween_property(image, "modulate:a", 0.0, 0.4)
+	else:
+		var image := TextureRect.new()
+		image.texture = load(path)
+		image.texture_filter = CanvasItem.TEXTURE_FILTER_NEAREST
+		image.expand_mode = TextureRect.EXPAND_IGNORE_SIZE
+		image.stretch_mode = TextureRect.STRETCH_KEEP_ASPECT_COVERED
+		image.mouse_filter = Control.MOUSE_FILTER_IGNORE
+		image.set_anchors_preset(Control.PRESET_FULL_RECT)
+		image.modulate.a = 0.0
+		_backdrop.add_child(image)
+		tween.tween_property(image, "modulate:a", 1.0, 0.4)
+	for image in old:
+		tween.tween_callback(image.queue_free)
+
+
+func _offer(options: Array) -> void:
+	_choosing = true
+	_delay = CHOICE_DELAY
+	_fast.button_pressed = false
+	_skip.disabled = true
+	for i in options.size():
+		var b := UiStyle.button("%d.  %s" % [i + 1, options[i].text], _choose.bind(options[i]))
+		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
+		b.custom_minimum_size = Vector2(620, 52)
+		b.add_theme_font_size_override("font_size", 20)
+		_options.add_child(b)
+	_options.modulate.a = 0.0
+	create_tween().tween_property(_options, "modulate:a", 1.0, CHOICE_DELAY)
+
+
+func _choose(option: Dictionary) -> void:
+	if not _choosing or _delay > 0.0 or _log_panel.visible:
+		return
+	choices.append(option.label)
+	_add_to_log({"actor": "", "text": "[i]> %s[/i]" % option.text})
+	_clear_options()
+	_next_step = _labels[option.label]
+	_continue()
+
+
+func _clear_options() -> void:
+	_choosing = false
+	_skip.disabled = false
+	for b in _options.get_children():
+		_options.remove_child(b)
+		b.queue_free()
 
 
 func _show_actor(id: String, x: float) -> void:
@@ -167,9 +251,10 @@ func _process(delta: float) -> void:
 		return
 	var fast := _fast.button_pressed or Input.is_key_pressed(KEY_CTRL)
 	_delay -= delta
+	if _choosing:
+		return
 	if _waiting:
 		if fast or _delay <= 0.0:
-			_waiting = false
 			_continue()
 	elif _typing:
 		if fast:
@@ -200,6 +285,8 @@ func _finish_typing() -> void:
 	_text.visible_characters = -1
 	_arrow.visible = true
 	_delay = FAST_LINE_TIME
+	if _next_step < _steps.size() and _steps[_next_step].type == "choice":
+		_continue() # The options belong with the line before them
 
 
 ## A click or key press: finish the line, or go to the next one.
@@ -210,7 +297,7 @@ func _advance() -> void:
 		_fast.button_pressed = false
 	elif _typing:
 		_finish_typing()
-	elif not _waiting:
+	elif not _waiting and not _choosing:
 		_continue()
 
 
@@ -230,6 +317,10 @@ func _input(event: InputEvent) -> void:
 				_open_log()
 		KEY_ESCAPE:
 			_close_log()
+		_:
+			var i: int = event.keycode - KEY_1
+			if i >= 0 and i < mini(_options.get_child_count(), 9):
+				_options.get_child(i).pressed.emit()
 
 
 func _on_screen_input(event: InputEvent) -> void:
@@ -302,7 +393,7 @@ func _build_scene() -> void:
 	var shade := ColorRect.new()
 	shade.color = Color(UiStyle.INK, 0.45)
 	_stage.clip_contents = true
-	for node: Control in [shade, _stage]:
+	for node: Control in [shade, _backdrop, _stage]:
 		node.set_anchors_preset(Control.PRESET_FULL_RECT)
 		node.mouse_filter = Control.MOUSE_FILTER_IGNORE
 		_root.add_child(node)
@@ -350,6 +441,15 @@ func _build_scene() -> void:
 	rows.add_child(box)
 	_setup_text(_text, 22)
 	box.add_child(_text)
+
+	var middle := CenterContainer.new() # Choices, above the text box
+	middle.set_anchors_preset(Control.PRESET_FULL_RECT)
+	middle.offset_bottom = -190
+	middle.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	_root.add_child(middle)
+	_options.add_theme_constant_override("separation", 12)
+	_options.mouse_filter = Control.MOUSE_FILTER_IGNORE
+	middle.add_child(_options)
 
 	var corner := Control.new() # Holds the arrow that says the line is done
 	corner.mouse_filter = Control.MOUSE_FILTER_IGNORE
