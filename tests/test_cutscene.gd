@@ -64,6 +64,7 @@ func _run() -> void:
 	await _test_log_and_skip()
 	await _test_fast_forward()
 	await _test_choices(parser)
+	await _test_memory(parser)
 	print("%d failed" % _failures)
 	quit(1 if _failures > 0 else 0)
 
@@ -79,6 +80,8 @@ func _test_files(parser: GDScript) -> void:
 	check(parser.parse("@show bob\n@show dez up\n@hide bob\n@wait x\n@dance\nDez:").errors.size() == 6, "Every mistake is reported")
 	var broken: PackedStringArray = parser.parse("@choice\n- no arrow\n- A -> nowhere\n@choice\n@jump gone\n@background moon\n@label a\n@label a").errors
 	check(broken.size() == 6, "Mistakes in choices, labels and backgrounds are reported")
+	broken = parser.parse("@label a\n@if test_scene/who -> a\n@if test_scene/parlor -> a\n@if a -> a\n@if nowhere/b -> a\n@if who\n@if test_scene/who -> gone").errors
+	check(broken.size() == 5, "Asking about a choice that does not exist is reported")
 
 
 func _test_reading(parser: GDScript) -> void:
@@ -200,3 +203,38 @@ func _test_choices(parser: GDScript) -> void:
 	check(_player.is_playing and not _player._closing, "A scene may loop back to an earlier label")
 	_player.skip()
 	check(await _until(_over), "Skipping a scene that never ends still ends it (one error above is expected)")
+
+
+func _pick(key: Key) -> void:
+	await _until(func() -> bool: return _player._choosing)
+	await create_timer(0.5).timeout
+	await _key(key)
+
+
+func _said(text: String) -> bool:
+	return _player.chat_log.any(func(line: Dictionary) -> bool: return line.text.contains(text))
+
+
+func _test_memory(parser: GDScript) -> void:
+	for round: Array in [[KEY_1, "who", "where you were. I rather"], [KEY_3, "quiet", "The quiet ones"]]:
+		_player.play("test_scene")
+		_player.skip()
+		await _pick(round[0])
+		_player.skip()
+		await _until(_over)
+		_player.chat_log.clear()
+		_player.play("test_scene_later")
+		_player.skip()
+		await _until(_over)
+		check(_player.picked("test_scene/" + round[1]) and _said(round[2]) and not _said("Have we met"),
+				"A later scene remembers \"%s\"" % round[1])
+	check(not _player.picked("test_scene/who"), "Playing a scene again replaces the old answer")
+
+	# Asking everything in one scene: each answer counts, and the scene can check its own.
+	_player.chat_log.clear()
+	_player._play_script("hub", parser.parse("@label menu\n@choice\n- A -> a\n- B -> b\n@label a\n@jump menu\n@label b\n@if a -> both\nOnly B.\n@end\n@label both\nBoth."))
+	await _pick(KEY_1)
+	await _pick(KEY_2)
+	check(_player.picked("hub/a") and _player.picked("hub/b") and _said("Both."), "Several picks in one scene are all remembered")
+	_player.skip()
+	await _until(_over)

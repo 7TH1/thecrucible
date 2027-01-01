@@ -4,7 +4,9 @@ extends CanvasLayer
 ##   await Cutscenes.play("test_scene")   # Plays cutscene/scenes/test_scene.txt
 ##
 ## The game is paused while a scene plays. When it ends, play() returns and finished is sent.
-## Cutscenes.choices then holds the labels the player picked, until the next scene starts.
+## The player's choices are remembered for later scenes (@if in a scene file) and for scripts:
+##
+##   if Cutscenes.picked("test_scene/who"):   # Scene name / label of the option
 
 signal started(id: String)
 ## Always sent once per play() that was accepted, so callers can safely wait for it.
@@ -20,11 +22,14 @@ const CHOICE_DELAY := 0.35 ## Stops a click meant for the text from picking an o
 const ENDLESS := 10000 ## Steps without a pause before a scene counts as stuck in a loop
 
 var is_playing := false
+## Every option picked so far, as "scene/label". Lasts until the game closes; put it in the save file once there is one.
+var remembered: Array[String] = []
 var choices: Array[String] = [] ## Labels picked in this scene, or the last one
 var chat_log: Array[Dictionary] = [] ## Every line so far, kept from scene to scene
 
 var _steps: Array[Dictionary] = []
 var _labels := {}
+var _id := ""
 var _next_step := 0
 var _closing := false
 var _skipped := false
@@ -71,6 +76,11 @@ func play(id: String) -> bool:
 	return await _play_script(id, script)
 
 
+## Whether the player has picked this option, written as "scene/label".
+func picked(option: String) -> bool:
+	return option.to_lower() in remembered
+
+
 ## Jumps to the next choice, or to the end if there is none. The lines nobody saw still go in the chat log.
 func skip() -> void:
 	if is_playing and not _closing and not _choosing:
@@ -81,6 +91,7 @@ func _play_script(id: String, script: CutsceneScript) -> bool:
 	is_playing = true
 	_steps = script.steps
 	_labels = script.labels
+	_id = id
 	choices.clear()
 	_next_step = 0
 	_closing = false
@@ -146,6 +157,10 @@ func _continue(skipping := false) -> void:
 				_show_background(step.image)
 			"jump":
 				_next_step = _labels[step.label]
+			"if":
+				var option: String = step.option
+				if picked(option if option.contains("/") else _id + "/" + option):
+					_next_step = _labels[step.label]
 			"end":
 				break
 			"wait":
@@ -195,7 +210,7 @@ func _offer(options: Array) -> void:
 	_fast.button_pressed = false
 	_skip.disabled = true
 	for i in options.size():
-		var b := UiStyle.button("%d.  %s" % [i + 1, options[i].text], _choose.bind(options[i]))
+		var b := UiStyle.button("%d.  %s" % [i + 1, options[i].text], _choose.bind(options[i], options))
 		b.autowrap_mode = TextServer.AUTOWRAP_WORD_SMART
 		b.custom_minimum_size = Vector2(620, 52)
 		b.add_theme_font_size_override("font_size", 20)
@@ -204,10 +219,15 @@ func _offer(options: Array) -> void:
 	create_tween().tween_property(_options, "modulate:a", 1.0, CHOICE_DELAY)
 
 
-func _choose(option: Dictionary) -> void:
+func _choose(option: Dictionary, all: Array) -> void:
 	if not _choosing or _delay > 0.0 or _log_panel.visible:
 		return
-	choices.append(option.label)
+	for other: Dictionary in all: # When a scene is played again, the new answer replaces the old one
+		if not choices.has(other.label):
+			remembered.erase((_id + "/" + other.label).to_lower())
+	if not choices.has(option.label):
+		choices.append(option.label)
+		remembered.append((_id + "/" + option.label).to_lower())
 	_add_to_log({"actor": "", "text": "[i]> %s[/i]" % option.text})
 	_clear_options()
 	_next_step = _labels[option.label]

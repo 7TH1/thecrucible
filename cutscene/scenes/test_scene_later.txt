@@ -1,0 +1,26 @@
+# PLACEHOLDER TEXT. Shows a scene that remembers what the player picked in test_scene.
+# How to write scenes is explained at the top of test_scene.txt.
+
+@background parlor
+@show primordia right
+@show dez left
+Primordia: Back already? Sit.
+@if test_scene/who -> who
+@if test_scene/where -> where
+@if test_scene/quiet -> quiet
+Primordia: Have we met? I feel as though we skipped something.
+@end
+
+@label who
+Primordia: You asked who I am before you asked where you were. I rather liked that.
+@jump together
+
+@label where
+Primordia: You asked where you were before you asked who I am. Practical. A little rude.
+@jump together
+
+@label quiet
+Primordia: The quiet ones. You said nothing at all last time, and I have been wondering about it since.
+
+@label together
+Dez: She remembers. Great. That's not unsettling.

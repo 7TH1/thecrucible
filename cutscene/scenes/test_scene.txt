@@ -21,6 +21,11 @@
 #   @jump later              Goes to "@label later". Without it, the scene runs on into the next branch.
 #   @end                     Ends the scene here.
 #
+# Choices are remembered, and any later scene can ask about them:
+#   @if test_scene/who -> friendly    Goes to "@label friendly" if the player picked the option that led
+#                                     to "who" in test_scene. Otherwise the scene just goes on.
+#   Inside the same scene, "@if who -> friendly" is enough. See test_scene_later.txt for an example.
+#
 # Start it from any script with:  await Cutscenes.play("test_scene")
 
 @background corridor

@@ -24,6 +24,7 @@ static func parse(text: String) -> CutsceneScript:
 	var result := CutsceneScript.new()
 	var speech := RegEx.create_from_string("^([^:()]+?)\\s*(?:\\(([^)]*)\\))?\\s*:\\s*(.*)$")
 	var option := RegEx.create_from_string("^-\\s*(.+?)\\s*->\\s*(\\S+)$")
+	var condition := RegEx.create_from_string("(?i)^@if\\s+(\\S+)\\s*->\\s*(\\S+)$")
 	var number := 0
 	var choice := {} # The @choice whose options are being read
 	for raw in text.split("\n"):
@@ -39,6 +40,14 @@ static func parse(text: String) -> CutsceneScript:
 				result._error(number, "a choice looks like: - What the player picks -> label")
 			continue
 		choice = {}
+		if line.to_lower().begins_with("@if"):
+			var parts := condition.search(line)
+			if parts:
+				result.steps.append({"type": "if", "option": parts.get_string(1).to_lower(),
+					"label": parts.get_string(2).to_lower(), "line": number})
+			else:
+				result._error(number, "@if looks like: @if scene/label -> label")
+			continue
 		if line.begins_with("@"):
 			result._command(line, number)
 			if line.to_lower() == "@choice":
@@ -69,7 +78,9 @@ static func background_path(id: String) -> String:
 ## Labels may come after the line that uses them, so this waits until everything is read.
 func _check_labels() -> void:
 	for step in steps:
-		if step.type == "jump" and not labels.has(step.label):
+		if step.type == "if" and not _is_offered(step.option):
+			_error(step.line, "no choice leads to %s, so this can never happen" % step.option)
+		if step.type in ["jump", "if"] and not labels.has(step.label):
 			_error(step.line, "there is no @label %s" % step.label)
 			labels[step.label] = steps.size() # Ends the scene
 		elif step.type == "choice":
@@ -79,6 +90,19 @@ func _check_labels() -> void:
 					labels[option.label] = steps.size()
 			if step.options.is_empty():
 				_error(step.line, "@choice needs at least one option under it")
+
+
+## Whether some choice has this option: "label" in this scene, or "scene/label" in another.
+func _is_offered(option: String) -> bool:
+	if not option.contains("/"):
+		return steps.any(func(step: Dictionary) -> bool:
+			return step.type == "choice" and step.options.any(func(o: Dictionary) -> bool: return o.label == option))
+	# Only looks at the other file's option lines: two scenes may ask about each other.
+	var wanted := option.get_slice("/", 1)
+	for line in FileAccess.get_file_as_string(FOLDER + option.get_slice("/", 0) + ".txt").to_lower().split("\n"):
+		if line.strip_edges().begins_with("-") and line.get_slice("->", line.get_slice_count("->") - 1).strip_edges() == wanted:
+			return true
+	return false
 
 
 func _command(line: String, number: int) -> void:
