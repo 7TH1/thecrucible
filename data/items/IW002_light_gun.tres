@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_eg4qq"]
+[ext_resource type="Script" path="res://data/types/weapon_data.gd" id="2_la1wh"]
+
+[resource]
+script = ExtResource("2_la1wh")
+type = 1
+damage_bonus = 20
+primary_mods = Dictionary[int, int]({
+3: 3
+})
+special_mods = Dictionary[int, int]({
+0: 10
+})
+flavor = "Still warm from the arcade."
+cost = 100
+id = "IW002"
+name = "Light Gun"

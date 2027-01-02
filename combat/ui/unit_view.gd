@@ -53,8 +53,8 @@ func _draw() -> void:
 	draw_rect(Rect2(3, top + 4, size.x - 6, 47), paper)
 	draw_string(font, Vector2(7, top + 17), unit.display_name, HORIZONTAL_ALIGNMENT_LEFT, size.x - 14, 13, UiStyle.INK)
 	if unit.is_hero and alive:
-		for i in CombatUnit.MAX_AP:
-			var at := Vector2(size.x - 13 - (CombatUnit.MAX_AP - 1 - i) * 10, top + 12)
+		for i in Database.rules.action_points:
+			var at := Vector2(size.x - 13 - (Database.rules.action_points - 1 - i) * 10, top + 12)
 			draw_circle(at, 3.6, UiStyle.ACCENT if i < state.ap else Color(UiStyle.INK, 0.2))
 	var bar := Rect2(7, top + 22, size.x - 14, 14)
 	draw_rect(bar, Color(UiStyle.INK, 0.8))
@@ -85,15 +85,9 @@ func _draw_chips(font: Font, y: float) -> void:
 		chips.append(["Stunned", UiStyle.INK])
 	if state.openings > 0:
 		chips.append(["Opening %d" % state.openings if state.openings > 1 else "Opening", UiStyle.ACCENT])
-	if state.warnings > 0:
-		chips.append(["Warning %d" % state.warnings, Color("a56a00")])
-	if state.silenced:
-		chips.append(["Muted", UiStyle.INK])
-	if state.main_event:
-		chips.append(["Main Event", UiStyle.ACCENT])
-	for key: String in state.stacks:
-		if state.stacks[key] > 0:
-			chips.append(["%s %d" % [UiStyle.STACK_SHORT[key], state.stacks[key]], UiStyle.STACK_COLORS[key]])
+	for id: String in state.stacks:
+		var s := Database.status(id)
+		chips.append([s.short_name if s.is_switch() else "%s %d" % [s.short_name, state.stacks[id]], s.color])
 	var x := 3.0
 	for chip in chips:
 		var width := font.get_string_size(chip[0], HORIZONTAL_ALIGNMENT_LEFT, -1, 11).x + 6

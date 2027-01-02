@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/stat_conversion.gd" id="1_0bpxi"]
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="2_hjg7s"]
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="3_54ibk"]
+
+[resource]
+script = ExtResource("3_54ibk")
+max_stamina = 10
+needs_type = 1
+needs_type_levels = 5
+id = "PG001"
+name = "Sturdy Bones"
+text = "{stamina} Stamina."
+notes = "Commander's own example. Nobody can pick generic passives yet."

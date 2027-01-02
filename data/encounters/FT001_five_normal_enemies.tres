@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EncounterData" format=3]
+
+[ext_resource type="Script" path="res://data/types/enemy_data.gd" id="1_hvh5u"]
+[ext_resource type="Resource" path="res://data/enemies/EN001_mannequin.tres" id="2_8ag3o"]
+[ext_resource type="Resource" path="res://data/enemies/EN002_marionette.tres" id="3_mhxnm"]
+[ext_resource type="Resource" path="res://data/enemies/EN003_hammerhand.tres" id="4_i5t2m"]
+[ext_resource type="Resource" path="res://data/enemies/EN004_hex_doll.tres" id="5_s5chb"]
+[ext_resource type="Script" path="res://data/types/encounter_data.gd" id="6_6qd7e"]
+
+[resource]
+script = ExtResource("6_6qd7e")
+enemies = Array[ExtResource("1_hvh5u")]([ExtResource("2_8ag3o"), ExtResource("3_mhxnm"), ExtResource("4_i5t2m"), ExtResource("5_s5chb"), ExtResource("2_8ag3o")])
+id = "FT001"
+name = "Five normal enemies"

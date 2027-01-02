@@ -9,15 +9,6 @@ const HEALTH := Color("b8404a")
 const SHIELD := Color("4b83b8")
 const STAMINA := Color("d79b2b")
 
-const STACK_COLORS := {
-	"power_up": Color("b8512c"), "weaken": Color("75657c"), "poison": Color("4e7d3a"), "fortify": Color("3f6c96"),
-	"smug": Color("94602a"), "slippery": Color("2c8480"), "slow": Color("5b5f80"), "pent_up": Color("8a3f7c"),
-	"bleed": Color("9c1f2e"),
-}
-const STACK_SHORT := {
-	"power_up": "Power", "weaken": "Weak", "poison": "Poison", "fortify": "Fort", "smug": "Smug",
-	"slippery": "Slip", "slow": "Slow", "pent_up": "Pent", "bleed": "Bleed",
-}
 
 
 static func box(color: Color, border := Color(INK, 0.55), width := 1, margin := 8.0) -> StyleBoxFlat:

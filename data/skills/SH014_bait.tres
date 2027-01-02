@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_e0fh8"]
+[ext_resource type="Script" path="res://data/types/effects/bait_effect.gd" id="2_f0fps"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="3_4ny8n"]
+
+[sub_resource type="Resource" id="Resource_dv4fn"]
+script = ExtResource("2_f0fps")
+
+[resource]
+script = ExtResource("3_4ny8n")
+kind = 1
+target = 1
+cost = 1
+stamina_drain = 0
+effects = Array[ExtResource("1_e0fh8")]([SubResource("Resource_dv4fn")])
+id = "SH014"
+name = "Bait"
+text = "Pull one declared attack onto yourself without clashing. You are unguarded unless you match it."

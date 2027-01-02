@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="StatusData" format=3]
+
+[ext_resource type="Resource" path="res://data/statuses/ST001_power_up.tres" id="1_2m34k"]
+[ext_resource type="Script" path="res://data/types/status_data.gd" id="2_fq5ua"]
+
+[resource]
+script = ExtResource("2_fq5ua")
+kind = 2
+short_name = "Main Event"
+color = Color(0.65882355, 0.19607843, 0.24313726, 1)
+max_stacks = 1
+kept = 0
+rule = 3
+linked_status = ExtResource("1_2m34k")
+id = "ST013"
+name = "Main Event"
+text = "Power Up can go twice as high. All of it is gone at the start of the next turn."

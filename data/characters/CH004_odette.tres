@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_e5llf"]
+[ext_resource type="Script" path="res://data/types/character_data.gd" id="2_uokdc"]
+[ext_resource type="Resource" path="res://data/classes/CB004_lurker.tres" id="3_okvsd"]
+
+[resource]
+script = ExtResource("2_uokdc")
+archetype = "Trickster"
+colors = Array[Color]([Color(0.41568628, 0.29411766, 0.56078434, 1), Color(0.12156863, 0.12156863, 0.18039216, 1), Color(0.5411765, 0.3529412, 0.23529412, 1)])
+starting_class = ExtResource("3_okvsd")
+health = 48
+stats = Dictionary[int, int]({
+0: 11,
+1: 11,
+2: 12,
+3: 14,
+4: 15
+})
+id = "CH004"
+name = "Odette"
+text = "Read every thread, posted in none."

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/stat_conversion.gd" id="1_43eo0"]
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="2_s3383"]
+[ext_resource type="Script" path="res://data/types/effects/heal_effect.gd" id="3_p7dgx"]
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="4_kxtuf"]
+
+[sub_resource type="Resource" id="Resource_uww8g"]
+script = ExtResource("3_p7dgx")
+flat = 10
+
+[resource]
+script = ExtResource("4_kxtuf")
+trigger = 5
+effects = Array[ExtResource("2_s3383")]([SubResource("Resource_uww8g")])
+id = "PI005"
+name = "Packed Lunch"
+text = "Heal {e1} Health after winning a battle."

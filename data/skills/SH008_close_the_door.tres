@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_xughh"]
+[ext_resource type="Resource" path="res://data/statuses/ST008_pent_up.tres" id="2_me50i"]
+[ext_resource type="Script" path="res://data/types/effects/shield_effect.gd" id="3_67m8l"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_w1oh4"]
+
+[sub_resource type="Resource" id="Resource_120pj"]
+script = ExtResource("3_67m8l")
+scaling = Dictionary[int, int]({
+1: 100
+})
+also_gain = ExtResource("2_me50i")
+
+[resource]
+script = ExtResource("4_w1oh4")
+kind = 1
+target = 4
+stamina_drain = 0
+effects = Array[ExtResource("1_xughh")]([SubResource("Resource_120pj")])
+id = "SH008"
+name = "Close the Door"
+text = "Shield yourself for {e1} and gain as much Pent Up."

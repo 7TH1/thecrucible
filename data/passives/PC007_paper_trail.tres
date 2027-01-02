@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/stat_conversion.gd" id="1_bpmc8"]
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="2_xqdwe"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="3_fhycj"]
+[ext_resource type="Resource" path="res://data/statuses/ST003_poison.tres" id="4_h8v0t"]
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="5_1wmnj"]
+
+[sub_resource type="Resource" id="Resource_mlhkb"]
+script = ExtResource("3_fhycj")
+status = ExtResource("4_h8v0t")
+flat = 5
+
+[resource]
+script = ExtResource("5_1wmnj")
+trigger = 8
+who = 1
+effects = Array[ExtResource("2_xqdwe")]([SubResource("Resource_mlhkb")])
+id = "PC007"
+name = "Paper Trail"
+text = "An enemy hit through an Opening gains {e1} Poison."

@@ -1,0 +1,37 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_rjm2e"]
+[ext_resource type="Script" path="res://data/types/class_requirement.gd" id="2_ro73l"]
+[ext_resource type="Script" path="res://data/types/class_data.gd" id="3_s8lm2"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_a32pu"]
+[ext_resource type="Resource" path="res://data/passives/PC001_made_an_example.tres" id="5_ra2p3"]
+[ext_resource type="Resource" path="res://data/passives/PC002_thick_skinned.tres" id="6_y454f"]
+[ext_resource type="Resource" path="res://data/skills/SH002_warn.tres" id="7_r2u40"]
+[ext_resource type="Resource" path="res://data/skills/SH003_ban_hammer.tres" id="8_u2i36"]
+[ext_resource type="Resource" path="res://data/skills/SH004_purge.tres" id="9_7tf8x"]
+[ext_resource type="Resource" path="res://data/skills/SH005_mute.tres" id="10_vtaiv"]
+[ext_resource type="Resource" path="res://data/skills/SH006_slow_mode.tres" id="11_yqq57"]
+[ext_resource type="Resource" path="res://data/skills/SH007_power_trip.tres" id="12_lrvoj"]
+
+[resource]
+script = ExtResource("3_s8lm2")
+type = 0
+health_growth = 4.4
+growths = Dictionary[int, int]({
+0: 150,
+1: 110,
+2: 45,
+3: 35,
+4: 80
+})
+special_mods = Dictionary[int, int]({
+5: 5
+})
+starter_skills = Array[ExtResource("4_a32pu")]([ExtResource("7_r2u40"), ExtResource("8_u2i36"), ExtResource("9_7tf8x"), ExtResource("10_vtaiv"), ExtResource("11_yqq57"), ExtResource("12_lrvoj")])
+starter_passives = Array[ExtResource("1_rjm2e")]([ExtResource("5_ra2p3"), ExtResource("6_y454f")])
+weapon_types = Array[int]([3, 0])
+armor_types = Array[int]([1, 2])
+id = "CB001"
+name = "Moderator"
+text = "Stacks Warnings, then drops the Ban Hammer."
+notes = "Weapon and armor types are guesses until Commander picks them. The whole kit sits in the starter lists until skill picks are built."

@@ -36,7 +36,7 @@ func _until_idle(screen: Node) -> void:
 
 
 func _skill_button(screen: Node, id: String) -> Control:
-	return screen._skills.get_child(screen.hero.skills.find(id))
+	return screen._skills.get_child(screen.hero.skills.find(Database.skill(id)))
 
 
 func _run() -> void:
@@ -57,18 +57,18 @@ func _run() -> void:
 	check(screen.battle.heroes.all(func(u: CombatUnit) -> bool: return screen.views[u].get_rect().end.x <= middle)
 			and screen.battle.enemies.all(func(u: CombatUnit) -> bool: return screen.views[u].position.x >= middle),
 			"Each team keeps to its own page")
-	await _click(_skill_button(screen, "normal_attack"))
-	check(screen.skill_id == "normal_attack", "Clicking a skill selects it")
+	await _click(_skill_button(screen, "SH001"))
+	check(screen.skill == Database.skill("SH001"), "Clicking a skill selects it")
 	await _click(screen.views[screen.battle.enemies[0]], MOUSE_BUTTON_RIGHT)
-	check(screen.skill_id == "", "Right click on a fighter cancels")
+	check(screen.skill == null, "Right click on a fighter cancels")
 
 	# End Turn while a skill is still playing used to start the turn twice over.
-	await _click(_skill_button(screen, "power_trip"))
+	await _click(_skill_button(screen, "SH007"))
 	check(screen.busy, "The skill is playing")
 	await _click(screen._end_turn)
 	check(not screen.battle.resolving, "End Turn waits for the skill to finish")
 	await _until_idle(screen)
-	check(screen.hero.stacks.power_up > 0 and screen.battle.round_number == 1, "The skill worked and the turn goes on")
+	check(screen.hero.count("ST001") > 0 and screen.battle.round_number == 1, "The skill worked and the turn goes on")
 
 	await _click(screen._end_turn)
 	check(screen.battle.resolving, "End Turn starts the fights")
@@ -115,9 +115,9 @@ func _test_options(screen: Node, settings: Node) -> void:
 
 	await _press(KEY_ESCAPE)
 	check(not menu.visible, "Esc closes the menu")
-	await _click(_skill_button(screen, "normal_attack"))
+	await _click(_skill_button(screen, "SH001"))
 	await _press(KEY_ESCAPE)
-	check(screen.skill_id == "" and not menu.visible, "Esc cancels a skill first")
+	check(screen.skill == null and not menu.visible, "Esc cancels a skill first")
 	await _press(KEY_ESCAPE)
 	check(menu.visible, "Esc opens the menu")
 	check(menu._quit.pressed.get_connections().size() == 1, "Quit is connected")

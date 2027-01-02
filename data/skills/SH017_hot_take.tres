@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_1qmra"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="2_g2ytc"]
+
+[resource]
+script = ExtResource("2_g2ytc")
+scaling = Dictionary[int, int]({
+0: 70,
+3: 30
+})
+id = "SH017"
+name = "Hot Take"
+text = "Deal {damage}."

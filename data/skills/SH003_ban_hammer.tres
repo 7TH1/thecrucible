@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_ev8fm"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="2_rrg3k"]
+[ext_resource type="Resource" path="res://data/statuses/ST010_warning.tres" id="3_d4v7p"]
+
+[resource]
+script = ExtResource("2_rrg3k")
+cost = 3
+cooldown = 1
+scaling = Dictionary[int, int]({
+0: 150
+})
+damage_type = 1
+stamina_drain = 50
+spends = ExtResource("3_d4v7p")
+spends_targets_stacks = true
+per_stack_scaling = Dictionary[int, int]({
+0: 50
+})
+id = "SH003"
+name = "Ban Hammer"
+text = "Crush. Deal {damage}, plus {per_stack} per Warning, using them up. Drains double Stamina. If it defeats the target, Made an Example warns every other enemy."

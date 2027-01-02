@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_73d2i"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="2_w5mu3"]
+[ext_resource type="Resource" path="res://data/statuses/ST003_poison.tres" id="3_ishhd"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_turr0"]
+
+[sub_resource type="Resource" id="Resource_rduiy"]
+script = ExtResource("2_w5mu3")
+status = ExtResource("3_ishhd")
+scaling = Dictionary[int, int]({
+4: 40
+})
+can_be_resisted = true
+
+[resource]
+script = ExtResource("4_turr0")
+kind = 1
+target = 6
+cost = 3
+stamina_drain = 0
+effects = Array[ExtResource("1_73d2i")]([SubResource("Resource_rduiy")])
+id = "SH022"
+name = "Spread the Word"
+text = "Add Poison equal to {e1} to every enemy."

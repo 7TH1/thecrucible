@@ -8,6 +8,8 @@ const PAPER := Color("dccfae")
 const HERO_SPOTS: Array[Vector2] = [Vector2(-6.16, -0.3), Vector2(-3.79, 0.4), Vector2(-1.85, -0.3)]
 const ENEMY_SPOTS := {
 	1: [Vector2(3.9, 0)],
+	2: [Vector2(2.6, 0), Vector2(5.6, 0)],
+	3: [Vector2(1.9, -0.6), Vector2(4.0, 0.4), Vector2(6.3, -0.6)],
 	4: [Vector2(1.19, -1.0), Vector2(2.87, 0.4), Vector2(5.25, -1.0), Vector2(6.58, 0.4)],
 	5: [Vector2(1.07, -1.6), Vector2(2.36, 0.4), Vector2(4.41, -1.6), Vector2(5.23, 0.4), Vector2(7.74, -1.6)],
 }
@@ -91,15 +93,16 @@ func _box(size: Vector3, at: Vector3, color: Color) -> void:
 	add_child(node)
 
 
-func place(battle: Battle) -> void:
+## Encounters can bring their own spots for the enemies.
+func place(battle: Battle, enemy_spots: Array[Vector2] = []) -> void:
 	for card: Sprite3D in cards.values():
 		card.queue_free()
 	cards.clear()
 	for h in battle.heroes:
 		_add_card(h, _on_page(HERO_SPOTS[h.index]), 1.0)
-	var spots: Array = ENEMY_SPOTS[battle.enemies.size()]
+	var spots: Array = enemy_spots if not enemy_spots.is_empty() else ENEMY_SPOTS[battle.enemies.size()]
 	for e in battle.enemies:
-		_add_card(e, _on_page(spots[e.index]), Roster.ENEMIES[e.type_id].get("scale", 1.0))
+		_add_card(e, _on_page(spots[e.index]), (e.data as EnemyData).size)
 
 
 func _on_page(spot: Vector2) -> Vector3:

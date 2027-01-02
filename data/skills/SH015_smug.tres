@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_mxejl"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="2_ur5cw"]
+[ext_resource type="Resource" path="res://data/statuses/ST005_smug.tres" id="3_frnnl"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_ec6xd"]
+
+[sub_resource type="Resource" id="Resource_dx02c"]
+script = ExtResource("2_ur5cw")
+status = ExtResource("3_frnnl")
+scaling = Dictionary[int, int]({
+4: 50
+})
+
+[resource]
+script = ExtResource("4_ec6xd")
+kind = 1
+target = 4
+stamina_drain = 0
+effects = Array[ExtResource("1_mxejl")]([SubResource("Resource_dx02c")])
+id = "SH015"
+name = "Smug"
+text = "Gain Smug equal to {e1}. {status1}"

@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StatusData" format=3]
+
+[ext_resource type="Script" path="res://data/types/status_data.gd" id="1_pw5qt"]
+
+[resource]
+script = ExtResource("1_pw5qt")
+short_name = "Skill+"
+color = Color(0.18431373, 0.4509804, 0.3372549, 1)
+affects = 1
+primary_stat = 4
+per_stack = 1
+id = "ST017"
+name = "Skill Up"
+text = "{per_stack} Skill per stack, up to double."
+readiness = 1

@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/stat_conversion.gd" id="1_iihhi"]
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="2_lirad"]
+[ext_resource type="Script" path="res://data/types/effects/shield_effect.gd" id="3_2eb2q"]
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="4_mlc0f"]
+
+[sub_resource type="Resource" id="Resource_k7fb3"]
+script = ExtResource("3_2eb2q")
+flat = 15
+
+[resource]
+script = ExtResource("4_mlc0f")
+trigger = 1
+effects = Array[ExtResource("2_lirad")]([SubResource("Resource_k7fb3")])
+id = "PI001"
+name = "Muffled World"
+text = "Start the battle with a shield of {e1}."

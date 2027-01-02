@@ -1,0 +1,31 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_kfi1k"]
+[ext_resource type="Script" path="res://data/types/effects/scale_status_effect.gd" id="2_v1f21"]
+[ext_resource type="Script" path="res://data/types/status_data.gd" id="3_jwlbg"]
+[ext_resource type="Resource" path="res://data/statuses/ST001_power_up.tres" id="4_ko36e"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="5_cms12"]
+[ext_resource type="Resource" path="res://data/statuses/ST013_main_event.tres" id="6_xfm8l"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="7_wfiny"]
+
+[sub_resource type="Resource" id="Resource_vy5hr"]
+script = ExtResource("2_v1f21")
+statuses = Array[ExtResource("3_jwlbg")]([ExtResource("4_ko36e")])
+percent = 200
+message = "Power Up doubled!"
+
+[sub_resource type="Resource" id="Resource_4pris"]
+script = ExtResource("5_cms12")
+status = ExtResource("6_xfm8l")
+flat = 1
+
+[resource]
+script = ExtResource("7_wfiny")
+kind = 1
+target = 5
+cooldown = 2
+stamina_drain = 0
+effects = Array[ExtResource("1_kfi1k")]([SubResource("Resource_vy5hr"), SubResource("Resource_4pris")])
+id = "SH031"
+name = "Main Event"
+text = "Double every hero's Power Up this turn. {status2}"

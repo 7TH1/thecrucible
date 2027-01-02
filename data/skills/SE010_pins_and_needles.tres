@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_j4htj"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="2_ts5pg"]
+[ext_resource type="Resource" path="res://data/statuses/ST009_bleed.tres" id="3_g12pj"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_qxu7d"]
+
+[sub_resource type="Resource" id="Resource_4ib57"]
+script = ExtResource("2_ts5pg")
+status = ExtResource("3_g12pj")
+scaling = Dictionary[int, int]({
+4: 50
+})
+can_be_resisted = true
+
+[resource]
+script = ExtResource("4_qxu7d")
+kind = 1
+cost = 0
+stamina_drain = 0
+effects = Array[ExtResource("1_j4htj")]([SubResource("Resource_4ib57")])
+id = "SE010"
+name = "Pins and Needles"
+text = "Gives a hero Bleed equal to {e1}."

@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_ip2l2"]
+[ext_resource type="Script" path="res://data/types/class_requirement.gd" id="2_eyvxc"]
+[ext_resource type="Script" path="res://data/types/class_data.gd" id="3_nye5r"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_xmx2q"]
+
+[resource]
+script = ExtResource("3_nye5r")
+health_growth = 0.0
+weapon_types = Array[int]([0, 1, 2, 3, 4])
+armor_types = Array[int]([0, 1, 2])
+id = "CB006"
+name = "Outcast"
+text = "No growths and no tricks. For testing."
+notes = "Weapon and armor types are guesses until Commander picks them. The whole kit sits in the starter lists until skill picks are built."

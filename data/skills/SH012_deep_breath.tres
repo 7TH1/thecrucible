@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_c005x"]
+[ext_resource type="Script" path="res://data/types/effects/stamina_effect.gd" id="2_usk5c"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="3_cvoho"]
+
+[sub_resource type="Resource" id="Resource_ebwt4"]
+script = ExtResource("2_usk5c")
+
+[resource]
+script = ExtResource("3_cvoho")
+kind = 1
+target = 4
+cost = 1
+stamina_drain = 0
+effects = Array[ExtResource("1_c005x")]([SubResource("Resource_ebwt4")])
+id = "SH012"
+name = "Deep Breath"
+text = "Restore {e1} Stamina to yourself."

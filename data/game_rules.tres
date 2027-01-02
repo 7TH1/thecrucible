@@ -1,0 +1,52 @@
+[gd_resource type="Resource" script_class="GameRules" format=3]
+
+[ext_resource type="Script" path="res://data/types/armor_rules.gd" id="1_tis0u"]
+[ext_resource type="Resource" path="res://data/skills/SH001_normal_attack.tres" id="2_uqmo6"]
+[ext_resource type="Script" path="res://data/types/game_rules.gd" id="3_ldqyw"]
+
+[sub_resource type="Resource" id="Resource_qgair"]
+script = ExtResource("1_tis0u")
+
+[sub_resource type="Resource" id="Resource_8gj6k"]
+script = ExtResource("1_tis0u")
+max_stamina = 20
+dodge_limit = 50
+
+[sub_resource type="Resource" id="Resource_1el0h"]
+script = ExtResource("1_tis0u")
+max_stamina = 30
+speed = -5
+dodge_limit = 20
+
+[resource]
+script = ExtResource("3_ldqyw")
+normal_attack = ExtResource("2_uqmo6")
+base_special = Dictionary[int, int]({
+0: 100,
+1: 5,
+2: 5,
+3: 110,
+4: 5,
+5: 5,
+6: 0,
+7: 110,
+8: 100,
+9: 0
+})
+weapon_stats = Dictionary[int, int]({
+0: 0,
+1: 3,
+2: 2,
+3: 1,
+4: 4
+})
+armor = Dictionary[int, ExtResource("1_tis0u")]({
+0: SubResource("Resource_qgair"),
+1: SubResource("Resource_8gj6k"),
+2: SubResource("Resource_1el0h")
+})
+difficulties = Dictionary[String, int]({
+"Easy": 50,
+"Hard": 85,
+"Normal": 65
+})

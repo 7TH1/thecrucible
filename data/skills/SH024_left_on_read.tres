@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_v0eh5"]
+[ext_resource type="Script" path="res://data/types/effects/lock_effect.gd" id="2_uoldr"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="3_gmtle"]
+
+[sub_resource type="Resource" id="Resource_e1jgb"]
+script = ExtResource("2_uoldr")
+can_be_resisted = true
+
+[resource]
+script = ExtResource("3_gmtle")
+kind = 1
+target = 1
+cost = 3
+cooldown = 1
+stamina_drain = 0
+effects = Array[ExtResource("1_v0eh5")]([SubResource("Resource_e1jgb")])
+id = "SH024"
+name = "Left on Read"
+text = "Lock a declared attack. It is cancelled and leaves an Opening, and the enemy can't use that move for {e1} after this one. It must use the move again before you can lock it again."

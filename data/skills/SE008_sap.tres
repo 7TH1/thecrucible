@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_itgb3"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="2_fqqbr"]
+[ext_resource type="Resource" path="res://data/statuses/ST002_weaken.tres" id="3_4e0ii"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_3lpws"]
+
+[sub_resource type="Resource" id="Resource_e0d43"]
+script = ExtResource("2_fqqbr")
+status = ExtResource("3_4e0ii")
+scaling = Dictionary[int, int]({
+4: 50
+})
+can_be_resisted = true
+
+[resource]
+script = ExtResource("4_3lpws")
+kind = 1
+cost = 0
+stamina_drain = 0
+effects = Array[ExtResource("1_itgb3")]([SubResource("Resource_e0d43")])
+id = "SE008"
+name = "Sap"
+text = "Gives a hero Weaken equal to {e1}."

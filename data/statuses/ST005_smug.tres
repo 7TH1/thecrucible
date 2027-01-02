@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StatusData" format=3]
+
+[ext_resource type="Script" path="res://data/types/status_data.gd" id="1_ms46f"]
+
+[resource]
+script = ExtResource("1_ms46f")
+short_name = "Smug"
+color = Color(0.5803922, 0.3764706, 0.16470589, 1)
+affects = 2
+special_stat = 2
+per_stack = 2
+id = "ST005"
+name = "Smug"
+text = "{per_stack}% Counter per stack."

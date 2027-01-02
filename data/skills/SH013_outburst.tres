@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_21w4b"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="2_ayo8h"]
+[ext_resource type="Resource" path="res://data/statuses/ST008_pent_up.tres" id="3_kju56"]
+
+[resource]
+script = ExtResource("2_ayo8h")
+cost = 3
+scaling = Dictionary[int, int]({
+0: 100
+})
+stamina_drain = 35
+spends = ExtResource("3_kju56")
+per_stack_damage = 1
+id = "SH013"
+name = "Outburst"
+text = "Deal {damage} plus all of your Pent Up, which is used up. Your shield stays."

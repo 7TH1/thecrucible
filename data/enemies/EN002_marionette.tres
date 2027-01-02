@@ -1,0 +1,40 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://data/types/enemy_move.gd" id="1_d5ceq"]
+[ext_resource type="Resource" path="res://data/skills/SE002_strike.tres" id="2_7p7gh"]
+[ext_resource type="Resource" path="res://data/skills/SE001_basic_attack.tres" id="3_o4jc0"]
+[ext_resource type="Resource" path="res://data/skills/SE006_wind_up.tres" id="4_0v5f6"]
+[ext_resource type="Resource" path="res://data/skills/SE010_pins_and_needles.tres" id="5_t132d"]
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="6_clabu"]
+[ext_resource type="Script" path="res://data/types/enemy_data.gd" id="7_magq5"]
+
+[sub_resource type="Resource" id="Resource_y2ihv"]
+script = ExtResource("1_d5ceq")
+skill = ExtResource("2_7p7gh")
+
+[sub_resource type="Resource" id="Resource_8qvqh"]
+script = ExtResource("1_d5ceq")
+skill = ExtResource("4_0v5f6")
+
+[sub_resource type="Resource" id="Resource_bx8pq"]
+script = ExtResource("1_d5ceq")
+skill = ExtResource("5_t132d")
+
+[resource]
+script = ExtResource("7_magq5")
+health = 42
+stats = Dictionary[int, int]({
+0: 14,
+1: 14,
+3: 28,
+4: 14
+})
+attacks = Array[ExtResource("1_d5ceq")]([SubResource("Resource_y2ihv")])
+basic_attack = ExtResource("3_o4jc0")
+cast_count = 1
+cast_every = 3
+cast_order = 1
+casts = Array[ExtResource("1_d5ceq")]([SubResource("Resource_8qvqh"), SubResource("Resource_bx8pq")])
+color = Color(0.7882353, 0.47058824, 0.37254903, 1)
+id = "EN002"
+name = "Marionette"

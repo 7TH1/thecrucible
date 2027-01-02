@@ -1,0 +1,46 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://data/types/enemy_move.gd" id="1_3hlcj"]
+[ext_resource type="Resource" path="res://data/skills/SE002_strike.tres" id="2_cckbr"]
+[ext_resource type="Resource" path="res://data/skills/SE004_area.tres" id="3_j0cte"]
+[ext_resource type="Resource" path="res://data/skills/SE001_basic_attack.tres" id="4_fllxy"]
+[ext_resource type="Resource" path="res://data/skills/SE009_taint.tres" id="5_574kb"]
+[ext_resource type="Resource" path="res://data/skills/SE008_sap.tres" id="6_384sy"]
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="7_i4mfm"]
+[ext_resource type="Script" path="res://data/types/enemy_data.gd" id="8_kkdny"]
+
+[sub_resource type="Resource" id="Resource_ff707"]
+script = ExtResource("1_3hlcj")
+skill = ExtResource("2_cckbr")
+
+[sub_resource type="Resource" id="Resource_dkcld"]
+script = ExtResource("1_3hlcj")
+skill = ExtResource("3_j0cte")
+
+[sub_resource type="Resource" id="Resource_dvnhn"]
+script = ExtResource("1_3hlcj")
+skill = ExtResource("5_574kb")
+
+[sub_resource type="Resource" id="Resource_t3i0w"]
+script = ExtResource("1_3hlcj")
+skill = ExtResource("6_384sy")
+
+[resource]
+script = ExtResource("8_kkdny")
+health = 42
+stats = Dictionary[int, int]({
+0: 14,
+1: 18,
+3: 18,
+4: 18
+})
+attack_order = 1
+attacks = Array[ExtResource("1_3hlcj")]([SubResource("Resource_ff707"), SubResource("Resource_dkcld")])
+basic_attack = ExtResource("4_fllxy")
+cast_count = 1
+cast_every = 2
+cast_order = 1
+casts = Array[ExtResource("1_3hlcj")]([SubResource("Resource_dvnhn"), SubResource("Resource_t3i0w")])
+color = Color(0.49019608, 0.3529412, 0.5803922, 1)
+id = "EN004"
+name = "Hex Doll"

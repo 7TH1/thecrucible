@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StatusData" format=3]
+
+[ext_resource type="Script" path="res://data/types/status_data.gd" id="1_4q625"]
+
+[resource]
+script = ExtResource("1_4q625")
+kind = 2
+short_name = "Warning"
+color = Color(0.64705884, 0.41568628, 0, 1)
+max_stacks = 3
+fades = 0
+id = "ST010"
+name = "Warning"
+text = "Makes Ban Hammer hit harder. {max} at most. Doesn't fade."

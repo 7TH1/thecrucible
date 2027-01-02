@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="StatusData" format=3]
+
+[ext_resource type="Script" path="res://data/types/status_data.gd" id="1_3vevs"]
+
+[resource]
+script = ExtResource("1_3vevs")
+kind = 1
+short_name = "Perception-"
+color = Color(0.4862745, 0.2627451, 0.34509805, 1)
+affects = 1
+primary_stat = 2
+per_stack = -1
+fades = 2
+id = "ST020"
+name = "Perception Down"
+text = "{per_stack} Perception per stack. Stops at {floor}."
+readiness = 1

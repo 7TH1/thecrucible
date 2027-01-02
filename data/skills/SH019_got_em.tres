@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_1bpqs"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="2_edi52"]
+[ext_resource type="Resource" path="res://data/statuses/ST012_got_em.tres" id="3_kmvcu"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_fjk3a"]
+
+[sub_resource type="Resource" id="Resource_s2e16"]
+script = ExtResource("2_edi52")
+status = ExtResource("3_kmvcu")
+flat = 1
+
+[resource]
+script = ExtResource("4_fjk3a")
+kind = 1
+target = 4
+cost = 1
+stamina_drain = 0
+effects = Array[ExtResource("1_1bpqs")]([SubResource("Resource_s2e16")])
+id = "SH019"
+name = "Got 'Em"
+text = "Your next counter this round is a critical hit."

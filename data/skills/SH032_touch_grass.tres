@@ -1,0 +1,29 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_46c4d"]
+[ext_resource type="Script" path="res://data/types/effects/stamina_effect.gd" id="2_mrkka"]
+[ext_resource type="Script" path="res://data/types/effects/scale_status_effect.gd" id="3_ey0sb"]
+[ext_resource type="Script" path="res://data/types/status_data.gd" id="4_buj3a"]
+[ext_resource type="Resource" path="res://data/statuses/ST003_poison.tres" id="5_pwici"]
+[ext_resource type="Resource" path="res://data/statuses/ST002_weaken.tres" id="6_8lury"]
+[ext_resource type="Resource" path="res://data/statuses/ST009_bleed.tres" id="7_5cwwh"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="8_pyr2e"]
+
+[sub_resource type="Resource" id="Resource_mljcn"]
+script = ExtResource("2_mrkka")
+
+[sub_resource type="Resource" id="Resource_l0c05"]
+script = ExtResource("3_ey0sb")
+statuses = Array[ExtResource("4_buj3a")]([ExtResource("5_pwici"), ExtResource("6_8lury"), ExtResource("7_5cwwh")])
+message = "Debuffs halved"
+
+[resource]
+script = ExtResource("8_pyr2e")
+kind = 1
+target = 2
+cost = 1
+stamina_drain = 0
+effects = Array[ExtResource("1_46c4d")]([SubResource("Resource_mljcn"), SubResource("Resource_l0c05")])
+id = "SH032"
+name = "Touch Grass"
+text = "Restore {e1} Stamina to a hero, and cut their Poison, Bleed and Weaken to {e2}."

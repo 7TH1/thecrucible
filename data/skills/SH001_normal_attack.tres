@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_irhoe"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="2_thdbe"]
+
+[resource]
+script = ExtResource("2_thdbe")
+scaling = Dictionary[int, int]({
+0: 100
+})
+id = "SH001"
+name = "Normal Attack"
+text = "Deal {damage}. The only skill you can use more than once per turn."
+readiness = 1

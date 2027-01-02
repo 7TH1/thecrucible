@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AccessoryData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_8040y"]
+[ext_resource type="Resource" path="res://data/passives/PI001_muffled_world.tres" id="2_8kq24"]
+[ext_resource type="Script" path="res://data/types/accessory_data.gd" id="3_j0m21"]
+
+[resource]
+script = ExtResource("3_j0m21")
+type = 0
+passives = Array[ExtResource("1_8040y")]([ExtResource("2_8kq24")])
+flavor = "The world can wait."
+cost = 120
+id = "IX001"
+name = "Noise-Cancelling Earring"

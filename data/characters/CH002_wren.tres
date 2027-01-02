@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_0uum8"]
+[ext_resource type="Script" path="res://data/types/character_data.gd" id="2_qphd8"]
+[ext_resource type="Resource" path="res://data/classes/CB002_shut_in.tres" id="3_5j6l0"]
+
+[resource]
+script = ExtResource("2_qphd8")
+archetype = "Protector"
+colors = Array[Color]([Color(0.29411766, 0.41568628, 0.56078434, 1), Color(0.41960785, 0.2901961, 0.20392157, 1), Color(0.9411765, 0.8117647, 0.6901961, 1)])
+starting_class = ExtResource("3_5j6l0")
+health = 56
+stats = Dictionary[int, int]({
+0: 11,
+1: 15,
+2: 11,
+3: 12,
+4: 14
+})
+id = "CH002"
+name = "Wren"
+text = "Shut the door one winter and never logged off."

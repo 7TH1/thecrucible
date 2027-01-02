@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/stat_conversion.gd" id="1_mxyug"]
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="2_u8urq"]
+[ext_resource type="Script" path="res://data/types/effects/stamina_effect.gd" id="3_do66w"]
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="4_3dyy4"]
+
+[sub_resource type="Resource" id="Resource_i4cfd"]
+script = ExtResource("3_do66w")
+amount = 5
+
+[resource]
+script = ExtResource("4_3dyy4")
+trigger = 2
+effects = Array[ExtResource("2_u8urq")]([SubResource("Resource_i4cfd")])
+id = "PI002"
+name = "Second Wind"
+text = "Restore {e1} Stamina at the start of your turn."

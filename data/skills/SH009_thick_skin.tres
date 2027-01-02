@@ -1,0 +1,25 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_58eum"]
+[ext_resource type="Resource" path="res://data/statuses/ST008_pent_up.tres" id="2_5vh43"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="3_rht30"]
+[ext_resource type="Resource" path="res://data/statuses/ST004_fortify.tres" id="4_sx02b"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="5_1vkoo"]
+
+[sub_resource type="Resource" id="Resource_isn8r"]
+script = ExtResource("3_rht30")
+status = ExtResource("4_sx02b")
+scaling = Dictionary[int, int]({
+4: 50
+})
+also_gain = ExtResource("2_5vh43")
+
+[resource]
+script = ExtResource("5_1vkoo")
+kind = 1
+target = 4
+stamina_drain = 0
+effects = Array[ExtResource("1_58eum")]([SubResource("Resource_isn8r")])
+id = "SH009"
+name = "Thick Skin"
+text = "Gain Fortify equal to {e1} and as much Pent Up. {status1}"

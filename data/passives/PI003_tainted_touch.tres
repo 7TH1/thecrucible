@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/stat_conversion.gd" id="1_vttd1"]
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="2_wbj7k"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="3_uvs54"]
+[ext_resource type="Resource" path="res://data/statuses/ST003_poison.tres" id="4_6e14j"]
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="5_yrbgq"]
+
+[sub_resource type="Resource" id="Resource_e5lei"]
+script = ExtResource("3_uvs54")
+status = ExtResource("4_6e14j")
+flat = 2
+can_be_resisted = true
+
+[resource]
+script = ExtResource("5_yrbgq")
+trigger = 3
+who = 1
+effects = Array[ExtResource("2_wbj7k")]([SubResource("Resource_e5lei")])
+id = "PI003"
+name = "Tainted Touch"
+text = "When you hit, add {e1} Poison."

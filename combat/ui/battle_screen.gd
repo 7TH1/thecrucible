@@ -12,7 +12,7 @@ var stage := Stage.new()
 var ui := Control.new()
 var views := {} ## CombatUnit -> UnitView
 var hero: CombatUnit
-var skill_id := ""
+var skill: SkillData ## The one picked, waiting for a target.
 var picks: Array[Dictionary] = [] ## Targets chosen so far for a multi-target attack.
 var busy := true
 var options := OptionsMenu.new()
@@ -60,17 +60,18 @@ func _start() -> void:
 	var config := SetupPanel.config
 	var heroes: Array[CombatUnit] = []
 	for pair: Array in config.team:
-		heroes.append(Roster.make_hero(pair[0], pair[1], config.level))
+		heroes.append(Roster.make_hero(Database.find(pair[0]) as CharacterData, Database.find(pair[1]) as ClassData, config.level))
 	var enemies: Array[CombatUnit] = []
-	for id: String in Roster.FORMATIONS[config.formation].enemies:
-		enemies.append(Roster.make_enemy(id, config.level, config.difficulty))
+	var encounter := Database.find(config.formation) as EncounterData
+	for data in encounter.enemies:
+		enemies.append(Roster.make_enemy(data, config.level, config.difficulty))
 	for e in enemies: # Two of a kind become "Mannequin A" and "Mannequin B"
-		var twins := enemies.filter(func(other: CombatUnit) -> bool: return other.type_id == e.type_id)
+		var twins := enemies.filter(func(other: CombatUnit) -> bool: return other.data == e.data)
 		if twins.size() > 1:
-			e.display_name = "%s %s" % [Roster.ENEMIES[e.type_id].name, "ABCDE"[twins.find(e)]]
+			e.display_name = "%s %s" % [e.data.name, "ABCDE"[twins.find(e)]]
 	battle = Battle.new()
 	battle.setup(heroes, enemies)
-	stage.place(battle)
+	stage.place(battle, encounter.spots)
 	hero = heroes[0]
 	_build_ui()
 	get_viewport().size_changed.connect(_layout)
@@ -193,22 +194,22 @@ func _refresh() -> void:
 	_refresh_queue()
 	_refresh_skills()
 	_end_turn.disabled = busy
-	_end_turn.text = "Confirm\n%d of %d" % [picks.size(), battle.max_picks(skill_id)] if not picks.is_empty() else "End Turn"
+	_end_turn.text = "Confirm\n%d of %d" % [picks.size(), battle.max_picks(skill)] if not picks.is_empty() else "End Turn"
 	_layout()
 	_show_default_info()
 
 
 func _targetable(u: CombatUnit) -> bool:
-	if busy or skill_id == "" or not battle.can_target(hero, skill_id, u):
+	if busy or skill == null or not battle.can_target(hero, skill, u):
 		return false
-	if SkillDB.get_skill(skill_id).has("clashes"): # Only enemies with an attack left to pick, or already picked
-		return not battle.make_pick(hero, skill_id, u, null, picks).is_empty() \
+	if skill.clashes(): # Only enemies with an attack left to pick, or already picked
+		return not battle.make_pick(hero, skill, u, null, picks).is_empty() \
 				or picks.any(func(pick: Dictionary) -> bool: return pick.enemy == u)
 	return true
 
 
 func _is_multi() -> bool:
-	return skill_id != "" and (SkillDB.get_skill(skill_id).has("clashes") or SkillDB.get_skill(skill_id).has("enemies"))
+	return skill != null and skill.is_multi()
 
 
 func _pick_numbers(matches: Callable) -> String:
@@ -234,17 +235,17 @@ func _intent_chip(n: Intent) -> Button:
 	for t in n.targets:
 		names.append(t.display_name)
 	var who := "all" if n.targets.size() == battle.living(battle.heroes).size() and n.targets.size() > 1 else ", ".join(names)
-	var text := "%s %d > %s" % [Intent.TYPES[n.type].name, battle.incoming_damage(n, n.targets[0]), who]
+	var text := "%s %d > %s" % [n.skill.name, battle.incoming_damage(n, n.targets[0]), who]
 	var item := battle.queue_item(n.claimed_by)
 	if not item.is_empty():
-		text = "%s %d vs %s" % [Intent.TYPES[n.type].name, battle.incoming_damage(n, item.hero, false), item.hero.display_name]
+		text = "%s %d vs %s" % [n.skill.name, battle.incoming_damage(n, item.hero, false), item.hero.display_name]
 	var picked := _pick_numbers(func(pick: Dictionary) -> bool: return pick.intent == n)
 	if picked != "":
 		text = "[%s] %s" % [picked, text]
 	var chip := UiStyle.button(text, _intent_clicked.bind(n))
 	chip.add_theme_font_size_override("font_size", 12)
 	var color := Color("f3e9d3")
-	if n.type == "breaker":
+	if n.skill.is_breaker():
 		color = Color("f0b45c")
 	if not item.is_empty():
 		color = Color("a9c9a4")
@@ -271,9 +272,9 @@ func _refresh_queue() -> void:
 			where += " (Opening)"
 		elif item.intents.is_empty():
 			where += " (no match)"
-		elif SkillDB.get_skill(item.skill).has("clashes"):
+		elif (item.skill as SkillData).clashes():
 			where += " (%d clashes)" % item.intents.size() if item.intents.size() > 1 else " (1 clash)"
-		var text := UiStyle.label("%d. %s: %s > %s" % [i + 1, item.hero.display_name, SkillDB.get_skill(item.skill).name, where], 12)
+		var text := UiStyle.label("%d. %s: %s > %s" % [i + 1, item.hero.display_name, item.skill.name, where], 12)
 		text.size_flags_horizontal = Control.SIZE_EXPAND_FILL
 		row.add_child(text)
 		if not battle.resolving:
@@ -304,32 +305,32 @@ func _refresh_skills() -> void:
 		_skills.remove_child(child)
 		child.queue_free()
 	_summary.text = "%s, %s\nAction points %d/%d\n\nPower %d   Will %d\nPerception %d   Speed %d\nSkill %d\nDodge %d%%  Counter %d%%\nBlock %d%%  Crit %d%%" % [
-		hero.display_name, Roster.CLASSES[hero.class_id].name, hero.ap, CombatUnit.MAX_AP, hero.stat("power"), hero.stat("will"),
-		hero.stat("perception"), roundi(hero.speed()), hero.stat("skill"), hero.chance("dodge"), hero.chance("counter"),
-		hero.chance("block"), hero.chance("crit")]
+		hero.display_name, hero.job.name, hero.ap, Database.rules.action_points, hero.stat(Stats.Primary.POWER), hero.stat(Stats.Primary.WILL),
+		hero.stat(Stats.Primary.PERCEPTION), roundi(hero.speed()), hero.stat(Stats.Primary.SKILL), hero.chance(Stats.Special.DODGE), hero.chance(Stats.Special.COUNTER),
+		hero.chance(Stats.Special.BLOCK), hero.chance(Stats.Special.CRIT)]
 	for i in hero.skills.size():
-		var id := hero.skills[i]
-		var skill := SkillDB.get_skill(id)
-		var reason := battle.why_not(hero, id)
-		var b := UiStyle.button("%s\n%d AP  %s" % [skill.name, skill.cost, "Attack" if SkillDB.is_attack(id) else "Instant"], _skill_clicked.bind(id))
+		var option := hero.skills[i]
+		var reason := battle.why_not(hero, option)
+		var b := UiStyle.button("%s\n%d AP  %s" % [option.name, option.cost, "Attack" if option.is_attack() else "Instant"], _skill_clicked.bind(option))
 		b.add_theme_font_size_override("font_size", 13)
 		b.custom_minimum_size = Vector2(132, 86)
 		b.disabled = busy or reason != ""
 		b.toggle_mode = true
-		b.button_pressed = id == skill_id
-		b.mouse_entered.connect(func() -> void: _info.text = _skill_text(id))
+		b.button_pressed = option == skill
+		b.mouse_entered.connect(func() -> void: _info.text = _skill_text(option))
 		b.mouse_exited.connect(_show_default_info)
 		_skills.add_child(b)
 
 
 # --- Information panel -------------------------------------------------------
 
-func _skill_text(id: String) -> String:
-	var skill := SkillDB.get_skill(id)
-	var text := "%s (%d AP)\n%s" % [skill.name, skill.cost, skill.text]
-	if SkillDB.every(id) > 1:
-		text += " Usable every %d turns." % SkillDB.every(id)
-	var reason := battle.why_not(hero, id)
+func _skill_text(option: SkillData) -> String:
+	var text := "%s (%d AP)\n%s" % [option.name, option.cost, option.describe()]
+	if option.hit_count > 1:
+		text += " Split over %d hits." % option.hit_count
+	if option.cooldown > 0:
+		text += " Usable every %d turns." % (option.cooldown + 1)
+	var reason := battle.why_not(hero, option)
 	if reason != "" and not busy:
 		text += "\n" + reason
 	return text
@@ -339,48 +340,57 @@ func _show_default_info() -> void:
 	if busy:
 		_info.text = ""
 	elif _is_multi():
-		var what := "declared attacks" if SkillDB.get_skill(skill_id).has("clashes") else "enemies"
-		_info.text = _skill_text(skill_id) + "\nPick up to %d %s, in order (%d picked). Click one again to remove it. Confirm or Enter uses fewer. Esc cancels." % [
-			battle.max_picks(skill_id), what, picks.size()]
-	elif skill_id != "":
-		_info.text = _skill_text(skill_id) + "\nPick a target. Esc cancels."
+		var what := "declared attacks" if skill.clashes() else "enemies"
+		_info.text = _skill_text(skill) + "\nPick up to %d %s, in order (%d picked). Click one again to remove it. Confirm or Enter uses fewer. Esc cancels." % [
+			battle.max_picks(skill), what, picks.size()]
+	elif skill != null:
+		_info.text = _skill_text(skill) + "\nPick a target. Esc cancels."
 	else:
 		_info.text = "Pick a skill, then a target. Click an enemy's declared attack to match that one.\n\nKeys: 1 to 8 skills, Tab next hero, Space end turn, Esc options."
 
 
 func _intent_hovered(n: Intent) -> void:
-	if skill_id != "" and SkillDB.is_attack(skill_id) and _targetable(n.enemy):
+	if skill != null and skill.is_attack() and _targetable(n.enemy):
 		_show_forecast(n.enemy, n if n.claimed_by < 0 else null)
 		return
-	var text := "%s from %s" % [Intent.TYPES[n.type].name, n.enemy.display_name]
+	var text := "%s from %s" % [n.skill.name, n.enemy.display_name]
 	for t in n.targets:
 		text += "\n%s takes %d if unguarded" % [t.display_name, battle.incoming_damage(n, t)]
-	if n.type == "breaker":
-		text += "\nDrains %d Stamina, or %d if unguarded. Half of that goes through a full shield." % [n.drain(), n.drain() * Battle.BREAKER_UNGUARDED]
-	if skill_id != "" and battle.can_target(hero, skill_id, n.enemy, n):
-		text += "\nClick to use %s." % SkillDB.get_skill(skill_id).name
+	if n.skill.is_breaker():
+		text += "\nDrains %d Stamina, or %d if unguarded. %d%% of that goes through a full shield." % [
+			n.skill.stamina_drain, n.skill.stamina_drain * n.skill.unguarded_drain / 100.0, n.skill.drain_through_shield]
+	if not n.skill.can_be_locked:
+		text += "\nCan't be locked."
+	elif not n.can_be_locked():
+		text += "\nCan't be locked again until it has been used."
+	if skill != null and battle.can_target(hero, skill, n.enemy, n):
+		text += "\nClick to use %s." % skill.name
 	_info.text = text
 
 
 func _unit_hovered(u: CombatUnit) -> void:
-	if skill_id != "" and SkillDB.is_attack(skill_id) and _targetable(u):
+	if skill != null and skill.is_attack() and _targetable(u):
 		_show_forecast(u, null)
 		return
-	var text := "%s: Power %d, Speed %d, Skill %d, Stamina %d/%d" % [u.display_name, u.stat("power"), roundi(u.speed()), u.stat("skill"), u.stamina, u.max_stamina]
+	var text := "%s: Power %d, Speed %d, Skill %d, Stamina %d/%d" % [u.display_name, u.stat(Stats.Primary.POWER), roundi(u.speed()), u.stat(Stats.Primary.SKILL), u.stamina, u.max_stamina]
 	if not u.is_hero and u.alive() and u.stun == CombatUnit.STUN_NONE:
-		if Roster.ENEMIES[u.type_id].casts.is_empty():
+		if (u.data as EnemyData).casts.is_empty():
 			text += "\nNever casts"
 		else:
 			text += "\nNext cast: %s" % ("this coming round" if u.cast_wait <= 1 else "in %d rounds" % u.cast_wait)
-	for key: String in u.stacks:
-		if u.stacks[key] > 0:
-			text += "\n%s %d: %s" % [SkillDB.STACK_NAMES[key], u.stacks[key], SkillDB.STACK_TEXT[key]]
+		for move: EnemyMove in u.locked:
+			var left: int = u.ready_round[move] - battle.round_number - 1
+			if left > 0:
+				text += "\nLocked: no %s next turn" % move.skill.name if left == 1 else "\nLocked: no %s for the next %d turns" % [move.skill.name, left]
+	for id: String in u.stacks:
+		var s := Database.status(id)
+		text += "\n%s%s: %s" % [s.name, "" if s.is_switch() else " %d" % u.stacks[id], s.describe()]
 	_info.text = text
 
 
 func _show_forecast(e: CombatUnit, n: Intent) -> void:
-	var f := battle.forecast(hero, skill_id, e, n)
-	var text := "%s > %s\n%d damage, %d%% to hit, %d%% crit" % [SkillDB.get_skill(skill_id).name, e.display_name, f.damage, f.hit, f.crit]
+	var f := battle.forecast(hero, skill, e, n)
+	var text := "%s > %s\n%d damage, %d%% to hit, %d%% crit" % [skill.name, e.display_name, f.damage, f.hit, f.crit]
 	if f.opening:
 		text += "\nStrikes an Opening: 50% more damage and no reply."
 	elif f.unguarded:
@@ -404,7 +414,7 @@ func _unhandled_input(event: InputEvent) -> void:
 	if not (event is InputEventKey and event.pressed and not event.echo):
 		return
 	if event.keycode == KEY_ESCAPE: # Backs out of one thing at a time, then opens the options
-		if skill_id != "":
+		if skill != null:
 			_cancel()
 		else:
 			options.open()
@@ -430,28 +440,28 @@ func _unhandled_input(event: InputEvent) -> void:
 
 
 func _cancel() -> void:
-	skill_id = ""
+	skill = null
 	picks.clear()
 	_refresh()
 
 
 func _select_hero(h: CombatUnit) -> void:
 	hero = h
-	skill_id = ""
+	skill = null
 	picks.clear()
 	_refresh()
 
 
-func _skill_clicked(id: String) -> void:
+func _skill_clicked(option: SkillData) -> void:
 	if busy:
 		return
-	if id == skill_id:
+	if option == skill:
 		_cancel()
 		return
-	skill_id = id
+	skill = option
 	picks.clear()
-	match String(SkillDB.get_skill(id).target):
-		"self", "all_allies", "all_enemies": _use(hero, null)
+	match skill.target:
+		SkillData.Target.SELF, SkillData.Target.ALL_ALLIES, SkillData.Target.ALL_FOES: _use(hero, null)
 		_: _refresh()
 
 
@@ -465,13 +475,13 @@ func _unit_clicked(u: CombatUnit) -> void:
 
 
 func _intent_clicked(n: Intent) -> void:
-	if not busy and skill_id != "" and battle.can_target(hero, skill_id, n.enemy, n):
+	if not busy and skill != null and battle.can_target(hero, skill, n.enemy, n):
 		_use(n.enemy, n)
 
 
 ## Adds a target to a multi-target attack, or removes it if it was already picked.
 func _pick(target: CombatUnit, n: Intent) -> void:
-	var clashes := SkillDB.get_skill(skill_id).has("clashes")
+	var clashes := skill.clashes()
 	for i in picks.size():
 		if (picks[i].intent == n) if clashes and n != null else (not clashes and picks[i].enemy == target):
 			var moved: bool = not clashes and n != null and n.claimed_by < 0 and picks[i].intent != n
@@ -481,19 +491,19 @@ func _pick(target: CombatUnit, n: Intent) -> void:
 				picks.remove_at(i)
 			_refresh()
 			return
-	var pick := battle.make_pick(hero, skill_id, target, n, picks)
+	var pick := battle.make_pick(hero, skill, target, n, picks)
 	if not pick.is_empty():
 		picks.append(pick)
 	elif clashes: # Every attack of this enemy is picked, so clicking it again clears them
 		picks.assign(picks.filter(func(p: Dictionary) -> bool: return p.enemy != target))
-	if picks.size() >= battle.max_picks(skill_id):
+	if picks.size() >= battle.max_picks(skill):
 		_confirm_picks()
 	else:
 		_refresh()
 
 
 func _confirm_picks() -> void:
-	battle.queue_picks(hero, skill_id, picks)
+	battle.queue_picks(hero, skill, picks)
 	_cancel()
 
 
@@ -501,15 +511,15 @@ func _use(target: CombatUnit, n: Intent) -> void:
 	if _is_multi():
 		_pick(target, n)
 		return
-	var id := skill_id
-	skill_id = ""
-	if SkillDB.is_attack(id):
-		battle.queue_attack(hero, id, target, n)
+	var used := skill
+	skill = null
+	if used.is_attack():
+		battle.queue_attack(hero, used, target, n)
 		_refresh()
 		return
 	busy = true
 	_end_turn.disabled = true
-	await _play(battle.use_instant(hero, id, target, n))
+	await _play(battle.use_instant(hero, used, target, n))
 	if battle.outcome() != Battle.ONGOING:
 		_finish()
 		return
@@ -545,7 +555,7 @@ func _on_end_turn_pressed() -> void:
 
 func _on_end_turn() -> void:
 	busy = true
-	skill_id = ""
+	skill = null
 	picks.clear()
 	battle.end_turn()
 	_refresh()
@@ -608,7 +618,7 @@ func _play(events: Array[Dictionary]) -> void:
 				pause = 0.42
 			"damage":
 				stage.shake(dst, 0.4 / SPEEDS[_speed])
-				_popup(dst, "-%d %s" % [event.amount, event.label], Color("ff6f7d") if event.label == "Bleed" else Color("9fdc7a"), 20)
+				_popup(dst, "-%d %s" % [event.amount, event.label], Color("ff6f7d") if event.label == Database.status("ST009").name else Color("9fdc7a"), 20)
 				_log_line("  %s takes %d from %s." % [dst.display_name, event.amount, event.label])
 			"heal":
 				_popup(dst, "+%d" % event.amount, Color("9ff0b0"), 20)

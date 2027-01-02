@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="ConsumableData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_s6mdr"]
+[ext_resource type="Script" path="res://data/types/effects/stamina_effect.gd" id="2_i777q"]
+[ext_resource type="Script" path="res://data/types/consumable_data.gd" id="3_xbuq7"]
+
+[sub_resource type="Resource" id="Resource_bs5va"]
+script = ExtResource("2_i777q")
+amount = 30
+
+[resource]
+script = ExtResource("3_xbuq7")
+uses = 3
+cooldown = 1
+effects = Array[ExtResource("1_s6mdr")]([SubResource("Resource_bs5va")])
+flavor = "Expired in 2011. So did you, probably."
+cost = 30
+id = "IC001"
+name = "Energy Drink"
+text = "Restore {e1} Stamina to a hero."

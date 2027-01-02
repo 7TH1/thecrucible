@@ -1,0 +1,74 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://data/types/enemy_move.gd" id="1_6o18p"]
+[ext_resource type="Resource" path="res://data/skills/SE005_breaker.tres" id="2_cw32x"]
+[ext_resource type="Resource" path="res://data/skills/SE002_strike.tres" id="3_em7a3"]
+[ext_resource type="Resource" path="res://data/skills/SE003_multi.tres" id="4_rva6q"]
+[ext_resource type="Resource" path="res://data/skills/SE004_area.tres" id="5_fqs7k"]
+[ext_resource type="Resource" path="res://data/skills/SE001_basic_attack.tres" id="6_e5a8l"]
+[ext_resource type="Resource" path="res://data/skills/SE007_shell_up.tres" id="7_c7mu3"]
+[ext_resource type="Resource" path="res://data/skills/SE009_taint.tres" id="8_lakvw"]
+[ext_resource type="Resource" path="res://data/skills/SE006_wind_up.tres" id="9_pvl3k"]
+[ext_resource type="Resource" path="res://data/skills/SE008_sap.tres" id="10_j0mqq"]
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="11_ra04i"]
+[ext_resource type="Script" path="res://data/types/enemy_data.gd" id="12_n1on5"]
+
+[sub_resource type="Resource" id="Resource_4kxsl"]
+script = ExtResource("1_6o18p")
+skill = ExtResource("2_cw32x")
+uses_per_turn = 1
+always_first = true
+
+[sub_resource type="Resource" id="Resource_qyff3"]
+script = ExtResource("1_6o18p")
+skill = ExtResource("3_em7a3")
+weight = 3
+
+[sub_resource type="Resource" id="Resource_r1xji"]
+script = ExtResource("1_6o18p")
+skill = ExtResource("4_rva6q")
+
+[sub_resource type="Resource" id="Resource_y5rpf"]
+script = ExtResource("1_6o18p")
+skill = ExtResource("5_fqs7k")
+
+[sub_resource type="Resource" id="Resource_r8h8w"]
+script = ExtResource("1_6o18p")
+skill = ExtResource("7_c7mu3")
+
+[sub_resource type="Resource" id="Resource_c108x"]
+script = ExtResource("1_6o18p")
+skill = ExtResource("8_lakvw")
+
+[sub_resource type="Resource" id="Resource_mmpqb"]
+script = ExtResource("1_6o18p")
+skill = ExtResource("9_pvl3k")
+
+[sub_resource type="Resource" id="Resource_msfjt"]
+script = ExtResource("1_6o18p")
+skill = ExtResource("10_j0mqq")
+
+[resource]
+script = ExtResource("12_n1on5")
+health = 260
+stats = Dictionary[int, int]({
+0: 17,
+1: 16,
+3: 20,
+4: 16
+})
+special_mods = Dictionary[int, int]({
+9: 20
+})
+stamina = 200
+attack_count = 5
+attack_order = 1
+attacks = Array[ExtResource("1_6o18p")]([SubResource("Resource_4kxsl"), SubResource("Resource_qyff3"), SubResource("Resource_r1xji"), SubResource("Resource_y5rpf")])
+basic_attack = ExtResource("6_e5a8l")
+cast_count = 2
+cast_order = 1
+casts = Array[ExtResource("1_6o18p")]([SubResource("Resource_r8h8w"), SubResource("Resource_c108x"), SubResource("Resource_mmpqb"), SubResource("Resource_msfjt")])
+color = Color(0.7882353, 0.63529414, 0.15294118, 1)
+size = 1.6
+id = "EB001"
+name = "The Curator"

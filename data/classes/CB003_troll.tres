@@ -1,0 +1,41 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_k73gk"]
+[ext_resource type="Script" path="res://data/types/class_requirement.gd" id="2_1u1ux"]
+[ext_resource type="Script" path="res://data/types/class_data.gd" id="3_tgtyt"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_1jfyk"]
+[ext_resource type="Resource" path="res://data/passives/PC005_cant_touch_this.tres" id="5_kr6rp"]
+[ext_resource type="Resource" path="res://data/passives/PC006_too_fast.tres" id="6_x5hd2"]
+[ext_resource type="Resource" path="res://data/skills/SH014_bait.tres" id="7_bsehe"]
+[ext_resource type="Resource" path="res://data/skills/SH015_smug.tres" id="8_e5ad2"]
+[ext_resource type="Resource" path="res://data/skills/SH016_slippery.tres" id="9_lbpy7"]
+[ext_resource type="Resource" path="res://data/skills/SH017_hot_take.tres" id="10_sxajw"]
+[ext_resource type="Resource" path="res://data/skills/SH018_cheap_shot.tres" id="11_hdep2"]
+[ext_resource type="Resource" path="res://data/skills/SH019_got_em.tres" id="12_uw0cw"]
+[ext_resource type="Resource" path="res://data/skills/SH020_flame_war.tres" id="13_05vph"]
+
+[resource]
+script = ExtResource("3_tgtyt")
+type = 3
+health_growth = 3.4
+growths = Dictionary[int, int]({
+0: 65,
+1: 40,
+2: 65,
+3: 150,
+4: 100
+})
+special_mods = Dictionary[int, int]({
+1: 15,
+2: 20,
+3: 30,
+5: 5
+})
+starter_skills = Array[ExtResource("4_1jfyk")]([ExtResource("7_bsehe"), ExtResource("8_e5ad2"), ExtResource("9_lbpy7"), ExtResource("10_sxajw"), ExtResource("11_hdep2"), ExtResource("12_uw0cw"), ExtResource("13_05vph")])
+starter_passives = Array[ExtResource("1_k73gk")]([ExtResource("5_kr6rp"), ExtResource("6_x5hd2")])
+weapon_types = Array[int]([1, 4])
+armor_types = Array[int]([0])
+id = "CB003"
+name = "Troll"
+text = "Baits enemies into attacking, then counters."
+notes = "Weapon and armor types are guesses until Commander picks them. The whole kit sits in the starter lists until skill picks are built."

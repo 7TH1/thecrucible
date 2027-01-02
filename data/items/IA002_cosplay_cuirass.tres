@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_0qa0h"]
+[ext_resource type="Script" path="res://data/types/armor_data.gd" id="2_6dngp"]
+
+[resource]
+script = ExtResource("2_6dngp")
+type = 1
+primary_mods = Dictionary[int, int]({
+1: 2
+})
+flavor = "Mostly hot glue."
+cost = 80
+id = "IA002"
+name = "Cosplay Cuirass"
