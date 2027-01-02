@@ -4,13 +4,11 @@
 
 [resource]
 script = ExtResource("1_xqw0l")
-short_name = "Power"
+short_name = "Power+"
 color = Color(0.72156864, 0.31764707, 0.17254902, 1)
-affects = 3
-per_stack = 3
-limit = 100
+affects = 1
+per_stack = 1
 id = "ST001"
 name = "Power Up"
-text = "{per_stack}% damage dealt per stack, up to {limit}%."
+text = "{per_stack} Power per stack, up to double."
 readiness = 1
-notes = "The only Up boost that adds percent damage. The others add flat points to their stat."

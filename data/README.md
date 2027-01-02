@@ -83,6 +83,8 @@ Effects, counters and Bleed still happen once per attack.
 **Up and Down boosts.** Primary stats: 1 point per stack, at most doubling the stat, and never below 10 from Down
 boosts. Special stats: 1% per stack, at most 100%. Dodge, Block and Counter still stop at 75%. Skill Up doesn't add to
 how much Skill Up you give.
+Damage Up and Damage Down change all damage dealt by 1% per stack, up to +100% and down to -50%. The -50% is shared with
+Weaken.
 
 **Weapons.** `damage_bonus` adds that percentage of the weapon type's stat to every attack, counting the weapon's own
 stat bonus. Poison and Bleed don't get it.

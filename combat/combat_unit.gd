@@ -101,7 +101,11 @@ func exact_stat(key: Stats.Primary, without: StatusData = null) -> float:
 		else:
 			down -= s.per_stack * stacks[id]
 	var rules := Database.rules
-	var value := base + mini(up, floori(base * rules.primary_boost_cap / 100.0))
+	var cap := rules.primary_boost_cap
+	var overcharge := status_with(StatusData.Rule.OVERCHARGE)
+	if overcharge != null and overcharge.linked_status.is_flat_boost() and overcharge.linked_status.primary_stat == key:
+		cap *= 2
+	var value := base + mini(up, floori(base * cap / 100.0))
 	value = maxi(value - down, mini(value, rules.primary_down_floor))
 	return value * (100 + share) / 100.0
 
@@ -151,14 +155,14 @@ func counter_damage() -> float:
 	return chance(Stats.Special.COUNTER_DAMAGE) / 100.0
 
 
-## Extra damage from statuses such as Power Up, as a fraction. It adds to the unguarded and crit bonuses.
+## Extra damage from statuses such as Damage Up, as a fraction. It adds to the unguarded and crit bonuses.
 func power_bonus() -> float:
 	return _total_change(StatusData.Affects.DAMAGE_DEALT, 1) / 100.0
 
 
-## Statuses such as Weaken, which reduce the total.
+## Statuses such as Weaken and Damage Down, which reduce the total.
 func damage_dealt_mult() -> float:
-	return maxi(0, 100 + _total_change(StatusData.Affects.DAMAGE_DEALT, -1)) / 100.0
+	return (100 - mini(Database.rules.damage_down_cap, -_total_change(StatusData.Affects.DAMAGE_DEALT, -1))) / 100.0
 
 
 func damage_taken_mult() -> float:

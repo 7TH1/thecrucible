@@ -21,6 +21,8 @@ extends Resource
 @export_range(0, 300, 1, "suffix:%") var primary_boost_cap := 100
 ## Up and Down boosts change a special stat by at most this much.
 @export_range(0, 300, 1, "suffix:%") var special_boost_cap := 100
+## Statuses such as Weaken and Damage Down lower damage dealt by at most this much, all together.
+@export_range(0, 100, 1, "suffix:%") var damage_down_cap := 50
 ## Down boosts can't take a primary stat below this. Armor can.
 @export var primary_down_floor := 10
 

@@ -774,6 +774,8 @@ func _resolve_item(item: Dictionary) -> void:
 		var n: Intent = strike.intent
 		if not e.alive() or not h.can_act() or (skill.clashes() and not n.live):
 			continue
+		if n != null and not n.live: # An earlier strike of this attack ended it, such as by felling its only target
+			n = null
 		struck = true
 		# A hero stunned or beaten before their blow lands doesn't use up or apply anything.
 		if not _fight(h, e, _attack_profile(h, skill, e), n, item.openings.has(e), multi):

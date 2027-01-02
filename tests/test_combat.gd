@@ -206,11 +206,23 @@ func _test_shields_and_damage_types() -> void:
 	equal(d.stamina, 100.0, "A full shield protects Stamina")
 	b._attack(a, d, _blow(10.0, 70, {"drain_through_shield": 50}), false, false)
 	equal(d.stamina, 65.0, "Half a Breaker gets through a full shield")
-	a.stacks[POWER_UP] = 100
-	equal(b._damage(10.0, a, d, 0.0, false, false), 20, "Power Up stops at +100%")
+	a.stacks["ST043"] = 30
+	equal(b._damage(10.0, a, d, 0.0, false, false), 13, "Damage Up adds 1% per stack")
+	a.stacks["ST043"] = 300
+	equal(b._damage(10.0, a, d, 0.0, false, false), 20, "Damage Up stops at +100%")
+	a.stacks.erase("ST043")
+	a.stacks["ST044"] = 99
+	a.stacks[WEAKEN] = 99
+	equal(b._damage(10.0, a, d, 0.0, false, false), 5, "Damage Down and Weaken stop at -50% together")
+	a.stacks.clear()
+	var power: int = a.stats[Stats.Primary.POWER]
+	a.stacks[POWER_UP] = 7
+	equal(b._attack_profile(a, NORMAL_ATTACK, d).raw, power + 7.0, "Power Up adds flat Power")
+	a.stacks[POWER_UP] = 300
+	equal(a.stat(Stats.Primary.POWER), power * 2, "Power Up at most doubles Power")
 	a.stacks["ST013"] = 1
-	equal(b._damage(10.0, a, d, 0.0, false, false), 30, "Main Event raises the cap to +200%")
-	a.stacks[POWER_UP] = 0
+	equal(a.stat(Stats.Primary.POWER), power * 3, "Main Event raises the cap to three times Power")
+	a.stacks.clear()
 	equal(b._damage(10.0, a, d, 0.0, true, true), 16, "Crit and unguarded bonuses add together")
 
 
@@ -508,6 +520,15 @@ func _test_shared_targets() -> void:
 	b.queue_picks(b.heroes[0], PURGE, picks)
 	b.use_instant(b.heroes[1], LEFT_ON_READ, b.enemies[1])
 	equal([b.free_openings(b.enemies[0]), b.free_openings(b.enemies[1])], [0, 0], "Purge reserves the Opening on its second target")
+	# The first enemy's reply fells the only target of the attack that Purge was going to match next.
+	b = _plain(["CB001", "CB004"], ["EN001", "EN001"])
+	b.intents.clear()
+	b.heroes[1].hp = 1
+	_declare(b, 0, AREA, 0).targets.append(b.heroes[1])
+	var gone := _declare(b, 1, STRIKE, 1)
+	b.queue_attack(b.heroes[0], PURGE, b.enemies[0])
+	_finish(b)
+	equal([b.heroes[1].alive(), gone.live, b.enemies[1].count(WARNING)], [false, false, 1], "Purge goes on when a matched attack is gone")
 	b = _plain(["CB001", "CB003"], ["EB001"])
 	b.intents.clear()
 	var matched := _declare(b, 0, STRIKE, 0)
