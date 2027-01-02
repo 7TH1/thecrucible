@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="StatusData" format=3]
+
+[ext_resource type="Script" path="res://data/types/status_data.gd" id="1_oujcn"]
+
+[resource]
+script = ExtResource("1_oujcn")
+short_name = "Effect Resist+"
+color = Color(0.18431373, 0.4509804, 0.3372549, 1)
+affects = 2
+special_stat = 9
+per_stack = 1
+id = "ST032"
+name = "Effect Resist Up"
+text = "{per_stack}% Effect Resist per stack, up to {limit}%."
+readiness = 1

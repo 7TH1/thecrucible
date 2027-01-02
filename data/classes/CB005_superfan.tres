@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_043or"]
+[ext_resource type="Script" path="res://data/types/class_requirement.gd" id="2_gt0am"]
+[ext_resource type="Script" path="res://data/types/class_data.gd" id="3_u2an5"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_v6m1j"]
+[ext_resource type="Resource" path="res://data/passives/PC009_good_vibes.tres" id="5_l28nb"]
+[ext_resource type="Resource" path="res://data/passives/PC010_overflowing_support.tres" id="6_myuao"]
+[ext_resource type="Resource" path="res://data/skills/SH027_patch_up.tres" id="7_2gkdx"]
+[ext_resource type="Resource" path="res://data/skills/SH028_group_hug.tres" id="8_pm8au"]
+[ext_resource type="Resource" path="res://data/skills/SH029_hype.tres" id="9_4tlkq"]
+[ext_resource type="Resource" path="res://data/skills/SH030_crowd_cheer.tres" id="10_ouv1v"]
+[ext_resource type="Resource" path="res://data/skills/SH031_main_event.tres" id="11_vvfgv"]
+[ext_resource type="Resource" path="res://data/skills/SH032_touch_grass.tres" id="12_vf7lv"]
+[ext_resource type="Resource" path="res://data/skills/SH033_good_eye.tres" id="13_wtqnl"]
+
+[resource]
+script = ExtResource("3_u2an5")
+type = 2
+health_growth = 3.8
+growths = Dictionary[int, int]({
+0: 20,
+1: 105,
+2: 150,
+3: 60,
+4: 85
+})
+starter_skills = Array[ExtResource("4_v6m1j")]([ExtResource("7_2gkdx"), ExtResource("8_pm8au"), ExtResource("9_4tlkq"), ExtResource("10_ouv1v"), ExtResource("11_vvfgv"), ExtResource("12_vf7lv"), ExtResource("13_wtqnl")])
+starter_passives = Array[ExtResource("1_043or")]([ExtResource("5_l28nb"), ExtResource("6_myuao")])
+weapon_types = Array[int]([2, 0])
+armor_types = Array[int]([0, 1])
+id = "CB005"
+name = "Superfan"
+text = "Heals and hypes the team for one huge turn."
+notes = "Weapon and armor types are guesses until Commander picks them. The whole kit sits in the starter lists until skill picks are built."

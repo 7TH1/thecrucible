@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_ujduf"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="2_jolqh"]
+
+[resource]
+script = ExtResource("2_jolqh")
+cost = 0
+scaling = Dictionary[int, int]({
+0: 60
+})
+stamina_drain = 70
+drain_through_shield = 50
+unguarded_drain = 150
+id = "SE005"
+name = "Breaker"
+text = "Deals {damage} and drains {drain} Stamina, even through a shield."

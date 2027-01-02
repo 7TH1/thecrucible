@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/stat_conversion.gd" id="1_8pb25"]
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="2_07hk1"]
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="3_2xunv"]
+
+[sub_resource type="Resource" id="Resource_ep7ec"]
+script = ExtResource("1_8pb25")
+to = 9
+
+[resource]
+script = ExtResource("3_2xunv")
+conversions = Array[ExtResource("1_8pb25")]([SubResource("Resource_ep7ec")])
+id = "PC004"
+name = "Unbothered"
+text = "{convert1} is added to Effect Resist."

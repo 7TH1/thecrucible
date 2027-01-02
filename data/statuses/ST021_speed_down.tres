@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="StatusData" format=3]
+
+[ext_resource type="Script" path="res://data/types/status_data.gd" id="1_66dom"]
+
+[resource]
+script = ExtResource("1_66dom")
+kind = 1
+short_name = "Speed-"
+color = Color(0.4862745, 0.2627451, 0.34509805, 1)
+affects = 1
+primary_stat = 3
+per_stack = -1
+fades = 2
+id = "ST021"
+name = "Speed Down"
+text = "{per_stack} Speed per stack. Stops at {floor}."
+readiness = 1

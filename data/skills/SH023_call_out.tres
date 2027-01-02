@@ -1,0 +1,19 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_qyg0v"]
+[ext_resource type="Script" path="res://data/types/effects/detonate_effect.gd" id="2_cbaiu"]
+[ext_resource type="Resource" path="res://data/statuses/ST003_poison.tres" id="3_ykfg8"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_tjy7d"]
+
+[sub_resource type="Resource" id="Resource_nly1j"]
+script = ExtResource("2_cbaiu")
+status = ExtResource("3_ykfg8")
+
+[resource]
+script = ExtResource("4_tjy7d")
+kind = 1
+stamina_drain = 0
+effects = Array[ExtResource("1_qyg0v")]([SubResource("Resource_nly1j")])
+id = "SH023"
+name = "Call Out"
+text = "Detonate an enemy's Poison: deal {e1} times its stacks as Pure damage now, then remove it."

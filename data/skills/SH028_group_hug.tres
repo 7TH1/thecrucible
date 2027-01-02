@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_dadwh"]
+[ext_resource type="Script" path="res://data/types/effects/heal_effect.gd" id="2_0x2sg"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="3_y3tnw"]
+
+[sub_resource type="Resource" id="Resource_p1hy3"]
+script = ExtResource("2_0x2sg")
+scaling = Dictionary[int, int]({
+2: 60
+})
+
+[resource]
+script = ExtResource("3_y3tnw")
+kind = 1
+target = 5
+cost = 3
+stamina_drain = 0
+effects = Array[ExtResource("1_dadwh")]([SubResource("Resource_p1hy3")])
+id = "SH028"
+name = "Group Hug"
+text = "Heal every hero for {e1}."

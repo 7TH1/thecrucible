@@ -1,0 +1,18 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_egk4o"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="2_gxdll"]
+
+[resource]
+script = ExtResource("2_gxdll")
+target = 1
+max_targets = 3
+cost = 3
+cooldown = 2
+scaling = Dictionary[int, int]({
+0: 60
+})
+stamina_drain = 15
+id = "SH020"
+name = "Flame War"
+text = "Clash with up to {targets} declared attacks of your choice for {damage} each."

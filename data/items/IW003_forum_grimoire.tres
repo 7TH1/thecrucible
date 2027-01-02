@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_63ymj"]
+[ext_resource type="Script" path="res://data/types/weapon_data.gd" id="2_d6jvy"]
+
+[resource]
+script = ExtResource("2_d6jvy")
+type = 2
+damage_bonus = 20
+primary_mods = Dictionary[int, int]({
+2: 5
+})
+flavor = "Ten thousand pages of bound arguments."
+cost = 100
+id = "IW003"
+name = "Forum Grimoire"
+notes = "Commander's example numbers."

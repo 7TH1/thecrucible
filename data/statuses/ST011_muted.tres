@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="StatusData" format=3]
+
+[ext_resource type="Script" path="res://data/types/status_data.gd" id="1_jw41q"]
+
+[resource]
+script = ExtResource("1_jw41q")
+kind = 1
+short_name = "Muted"
+color = Color(0.2, 0.15294118, 0.18431373, 1)
+max_stacks = 1
+fades = 3
+kept = 0
+rule = 1
+id = "ST011"
+name = "Muted"
+text = "Can't cast its next buffs or debuffs."

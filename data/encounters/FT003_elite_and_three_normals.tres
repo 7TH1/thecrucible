@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="EncounterData" format=3]
+
+[ext_resource type="Script" path="res://data/types/enemy_data.gd" id="1_yqxkj"]
+[ext_resource type="Resource" path="res://data/enemies/EE001_the_seamstress.tres" id="2_ih8t4"]
+[ext_resource type="Resource" path="res://data/enemies/EN001_mannequin.tres" id="3_dolwr"]
+[ext_resource type="Resource" path="res://data/enemies/EN002_marionette.tres" id="4_3pn2v"]
+[ext_resource type="Resource" path="res://data/enemies/EN004_hex_doll.tres" id="5_hsxl8"]
+[ext_resource type="Script" path="res://data/types/encounter_data.gd" id="6_f0hi2"]
+
+[resource]
+script = ExtResource("6_f0hi2")
+enemies = Array[ExtResource("1_yqxkj")]([ExtResource("2_ih8t4"), ExtResource("3_dolwr"), ExtResource("4_3pn2v"), ExtResource("5_hsxl8")])
+id = "FT003"
+name = "Elite and three normals"

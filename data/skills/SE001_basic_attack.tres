@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_gxlxn"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="2_yoi7x"]
+
+[resource]
+script = ExtResource("2_yoi7x")
+cost = 0
+scaling = Dictionary[int, int]({
+0: 100
+})
+can_be_locked = false
+id = "SE001"
+name = "Basic Attack"
+text = "Deals {damage}. Can't be locked."
+notes = "Every enemy's fallback, also used for its counters and double hits."

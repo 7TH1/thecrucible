@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_b1mby"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="2_ydq1f"]
+[ext_resource type="Resource" path="res://data/statuses/ST001_power_up.tres" id="3_6kmsw"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_f7tpo"]
+
+[sub_resource type="Resource" id="Resource_j2te5"]
+script = ExtResource("2_ydq1f")
+status = ExtResource("3_6kmsw")
+scaling = Dictionary[int, int]({
+4: 40
+})
+
+[resource]
+script = ExtResource("4_f7tpo")
+kind = 1
+target = 5
+cost = 3
+stamina_drain = 0
+effects = Array[ExtResource("1_b1mby")]([SubResource("Resource_j2te5")])
+id = "SH030"
+name = "Crowd Cheer"
+text = "Give every hero Power Up equal to {e1}."

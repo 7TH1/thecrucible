@@ -1,0 +1,15 @@
+[gd_resource type="Resource" script_class="WeaponData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_34b5e"]
+[ext_resource type="Script" path="res://data/types/weapon_data.gd" id="2_3nofk"]
+
+[resource]
+script = ExtResource("2_3nofk")
+damage_bonus = 20
+primary_mods = Dictionary[int, int]({
+0: 3
+})
+flavor = "Won at a convention. Undefeated since."
+cost = 100
+id = "IW001"
+name = "Foam Sword"

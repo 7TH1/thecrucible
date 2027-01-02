@@ -67,11 +67,11 @@ static func make_texture(u: CombatUnit) -> ImageTexture:
 	var colors := {"k": Color("2b2330"), "e": Color("2b2330"), "m": Color("9c4a43")}
 	var rows: Array = MANNEQUIN
 	if u.is_hero:
-		var c: Array = Roster.CHARACTERS[u.type_id].colors
+		var c := (u.data as CharacterData).colors
 		rows = BODY
-		colors.merge({"c": Color(c[0]), "d": Color(c[0]).darkened(0.35), "h": Color(c[1]), "s": Color(c[2])})
+		colors.merge({"c": c[0], "d": c[0].darkened(0.35), "h": c[1], "s": c[2]})
 	else:
-		var tint := Color(Roster.ENEMIES[u.type_id].color)
+		var tint := (u.data as EnemyData).color
 		colors.merge({"w": tint, "c": tint.darkened(0.35)})
 	for y in rows.size():
 		for x in String(rows[y]).length():
@@ -87,44 +87,44 @@ static func _accessory(image: Image, u: CombatUnit) -> void:
 	var dark := Color("2b2330")
 	var metal := Color("b9bcc6")
 	var gold := Color("e0b23c")
-	match u.class_id if u.is_hero else u.type_id:
-		"moderator": # Hammer
+	match u.job.id if u.is_hero else u.data.id:
+		"CB001": # Moderator: hammer
 			image.fill_rect(Rect2i(19, 8, 2, 16), Color("7a5233"))
 			image.fill_rect(Rect2i(16, 5, 7, 5), metal)
 			image.fill_rect(Rect2i(16, 9, 7, 1), dark)
-		"shut_in": # Door for a shield
+		"CB002": # Shut-In: door for a shield
 			image.fill_rect(Rect2i(15, 13, 8, 14), Color("8a5a36"))
 			image.fill_rect(Rect2i(16, 14, 6, 5), Color("a56f45"))
 			image.fill_rect(Rect2i(16, 21, 6, 5), Color("a56f45"))
 			image.set_pixel(16, 20, gold)
-		"troll": # Wide grin
+		"CB003": # Troll: wide grin
 			image.fill_rect(Rect2i(8, 10, 7, 3), Color.WHITE)
 			image.fill_rect(Rect2i(8, 11, 7, 1), dark)
-		"lurker": # Hood
+		"CB004": # Lurker: hood
 			image.fill_rect(Rect2i(5, 3, 13, 3), dark)
 			image.fill_rect(Rect2i(5, 3, 2, 12), dark)
 			image.fill_rect(Rect2i(16, 3, 2, 12), dark)
-		"superfan": # Glow sticks
+		"CB005": # Superfan: glow sticks
 			image.fill_rect(Rect2i(3, 10, 2, 11), Color("6ff0c8"))
 			image.fill_rect(Rect2i(18, 10, 2, 11), Color("ff7ad1"))
-		"marionette": # Strings
+		"EN002": # Marionette: strings
 			for x: int in [5, 11, 16]:
 				image.fill_rect(Rect2i(x, 1, 1, 14 if x != 11 else 4), dark)
-		"dummy": # Target on the chest
+		"EN005": # Dummy: target on the chest
 			image.fill_rect(Rect2i(8, 14, 6, 6), Color("b5483a"))
 			image.fill_rect(Rect2i(9, 15, 4, 4), Color.WHITE)
 			image.fill_rect(Rect2i(10, 16, 2, 2), Color("b5483a"))
-		"hammerhand":
+		"EN003": # Hammerhand: hammer for a hand
 			image.fill_rect(Rect2i(15, 16, 8, 7), dark)
 			image.fill_rect(Rect2i(16, 17, 6, 5), metal)
-		"hex_doll": # Button eyes
+		"EN004": # Hex Doll: button eyes
 			image.fill_rect(Rect2i(8, 7, 2, 2), dark)
 			image.fill_rect(Rect2i(12, 7, 2, 2), dark)
 			image.fill_rect(Rect2i(9, 10, 4, 1), dark)
-		"seamstress": # Needle
+		"EE001": # The Seamstress: needle
 			image.fill_rect(Rect2i(19, 3, 1, 22), metal)
 			image.fill_rect(Rect2i(8, 2, 6, 3), dark)
-		"curator": # Crown and sash
+		"EB001": # The Curator: crown and sash
 			image.fill_rect(Rect2i(7, 2, 8, 2), gold)
 			for x: int in [7, 10, 14]:
 				image.set_pixel(x, 1, gold)

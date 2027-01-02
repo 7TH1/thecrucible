@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="StatusData" format=3]
+
+[ext_resource type="Script" path="res://data/types/status_data.gd" id="1_wgk6r"]
+
+[resource]
+script = ExtResource("1_wgk6r")
+kind = 1
+short_name = "Crit Chance-"
+color = Color(0.4862745, 0.2627451, 0.34509805, 1)
+affects = 2
+special_stat = 5
+per_stack = -1
+fades = 2
+id = "ST038"
+name = "Crit Chance Down"
+text = "{per_stack}% Crit Chance per stack, up to {limit}%."
+readiness = 1

@@ -1,0 +1,39 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://data/types/enemy_move.gd" id="1_fpmmy"]
+[ext_resource type="Resource" path="res://data/skills/SE002_strike.tres" id="2_4ccuw"]
+[ext_resource type="Resource" path="res://data/skills/SE001_basic_attack.tres" id="3_ek666"]
+[ext_resource type="Resource" path="res://data/skills/SE006_wind_up.tres" id="4_otrob"]
+[ext_resource type="Resource" path="res://data/skills/SE008_sap.tres" id="5_mx6bw"]
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="6_sf22a"]
+[ext_resource type="Script" path="res://data/types/enemy_data.gd" id="7_4w158"]
+
+[sub_resource type="Resource" id="Resource_wktmn"]
+script = ExtResource("1_fpmmy")
+skill = ExtResource("2_4ccuw")
+
+[sub_resource type="Resource" id="Resource_cu5f5"]
+script = ExtResource("1_fpmmy")
+skill = ExtResource("4_otrob")
+
+[sub_resource type="Resource" id="Resource_1etqt"]
+script = ExtResource("1_fpmmy")
+skill = ExtResource("5_mx6bw")
+
+[resource]
+script = ExtResource("7_4w158")
+stats = Dictionary[int, int]({
+0: 16,
+1: 16,
+3: 20,
+4: 16
+})
+attacks = Array[ExtResource("1_fpmmy")]([SubResource("Resource_wktmn")])
+basic_attack = ExtResource("3_ek666")
+cast_count = 1
+cast_every = 3
+cast_order = 1
+casts = Array[ExtResource("1_fpmmy")]([SubResource("Resource_cu5f5"), SubResource("Resource_1etqt")])
+color = Color(0.84705883, 0.78039217, 0.65882355, 1)
+id = "EN001"
+name = "Mannequin"

@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/stat_conversion.gd" id="1_mxc4g"]
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="2_j218i"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="3_gbryl"]
+[ext_resource type="Resource" path="res://data/statuses/ST024_dodge_up.tres" id="4_roka6"]
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="5_34ync"]
+
+[sub_resource type="Resource" id="Resource_ex1pr"]
+script = ExtResource("3_gbryl")
+status = ExtResource("4_roka6")
+flat = 10
+
+[resource]
+script = ExtResource("5_34ync")
+trigger = 4
+effects = Array[ExtResource("2_j218i")]([SubResource("Resource_ex1pr")])
+id = "PE001"
+name = "Loose Stitching"
+text = "Gains {e1} Dodge Up when hit."
+notes = "An example. No enemy has it yet, so fights play as before."

@@ -1,0 +1,35 @@
+[gd_resource type="Resource" script_class="EnemyData" format=3]
+
+[ext_resource type="Script" path="res://data/types/enemy_move.gd" id="1_0bkg3"]
+[ext_resource type="Resource" path="res://data/skills/SE005_breaker.tres" id="2_2n85x"]
+[ext_resource type="Resource" path="res://data/skills/SE001_basic_attack.tres" id="3_w5p4r"]
+[ext_resource type="Resource" path="res://data/skills/SE007_shell_up.tres" id="4_0dfja"]
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="5_51oq5"]
+[ext_resource type="Script" path="res://data/types/enemy_data.gd" id="6_h74ye"]
+
+[sub_resource type="Resource" id="Resource_42evy"]
+script = ExtResource("1_0bkg3")
+skill = ExtResource("2_2n85x")
+
+[sub_resource type="Resource" id="Resource_jdiib"]
+script = ExtResource("1_0bkg3")
+skill = ExtResource("4_0dfja")
+
+[resource]
+script = ExtResource("6_h74ye")
+health = 58
+stats = Dictionary[int, int]({
+0: 17,
+1: 14,
+3: 12,
+4: 14
+})
+attacks = Array[ExtResource("1_0bkg3")]([SubResource("Resource_42evy")])
+basic_attack = ExtResource("3_w5p4r")
+cast_count = 1
+cast_every = 3
+cast_order = 1
+casts = Array[ExtResource("1_0bkg3")]([SubResource("Resource_jdiib")])
+color = Color(0.5411765, 0.56078434, 0.59607846, 1)
+id = "EN003"
+name = "Hammerhand"

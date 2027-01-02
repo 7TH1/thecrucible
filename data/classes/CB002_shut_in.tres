@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_sm27x"]
+[ext_resource type="Script" path="res://data/types/class_requirement.gd" id="2_f78x3"]
+[ext_resource type="Script" path="res://data/types/class_data.gd" id="3_lvbjd"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_dr6u4"]
+[ext_resource type="Resource" path="res://data/passives/PC003_padded_room.tres" id="5_afqq0"]
+[ext_resource type="Resource" path="res://data/passives/PC004_unbothered.tres" id="6_k15vc"]
+[ext_resource type="Resource" path="res://data/skills/SH008_close_the_door.tres" id="7_alodc"]
+[ext_resource type="Resource" path="res://data/skills/SH009_thick_skin.tres" id="8_01gjq"]
+[ext_resource type="Resource" path="res://data/skills/SH010_share_the_wall.tres" id="9_1shab"]
+[ext_resource type="Resource" path="res://data/skills/SH011_door_slam.tres" id="10_mkqqr"]
+[ext_resource type="Resource" path="res://data/skills/SH012_deep_breath.tres" id="11_04u0f"]
+[ext_resource type="Resource" path="res://data/skills/SH013_outburst.tres" id="12_rps8n"]
+
+[resource]
+script = ExtResource("3_lvbjd")
+type = 1
+health_growth = 4.6
+growths = Dictionary[int, int]({
+0: 45,
+1: 150,
+2: 60,
+3: 30,
+4: 135
+})
+starter_skills = Array[ExtResource("4_dr6u4")]([ExtResource("7_alodc"), ExtResource("8_01gjq"), ExtResource("9_1shab"), ExtResource("10_mkqqr"), ExtResource("11_04u0f"), ExtResource("12_rps8n")])
+starter_passives = Array[ExtResource("1_sm27x")]([ExtResource("5_afqq0"), ExtResource("6_k15vc")])
+weapon_types = Array[int]([3, 2])
+armor_types = Array[int]([1, 2])
+id = "CB002"
+name = "Shut-In"
+text = "Builds walls and Pent Up, then lets it all out."
+notes = "Weapon and armor types are guesses until Commander picks them. The whole kit sits in the starter lists until skill picks are built."

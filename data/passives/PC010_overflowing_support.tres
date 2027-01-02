@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/stat_conversion.gd" id="1_prjs1"]
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="2_1pdw5"]
+[ext_resource type="Script" path="res://data/types/effects/shield_effect.gd" id="3_206f2"]
+[ext_resource type="Resource" path="res://data/skills/SH027_patch_up.tres" id="4_2b8sp"]
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="5_pv6tw"]
+
+[sub_resource type="Resource" id="Resource_sqciw"]
+script = ExtResource("3_206f2")
+of_excess_healing = 50
+
+[resource]
+script = ExtResource("5_pv6tw")
+trigger = 7
+who = 1
+only_skill = ExtResource("4_2b8sp")
+effects = Array[ExtResource("2_1pdw5")]([SubResource("Resource_sqciw")])
+id = "PC010"
+name = "Overflowing Support"
+text = "{e1} of Patch Up's excess healing becomes shield."

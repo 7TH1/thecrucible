@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_xnlel"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="2_tkcl2"]
+
+[resource]
+script = ExtResource("2_tkcl2")
+scaling = Dictionary[int, int]({
+0: 40,
+2: 50
+})
+id = "SH033"
+name = "Good Eye"
+text = "Deal {damage}."

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/stat_conversion.gd" id="1_nwlpr"]
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="2_7oobp"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="3_erkxs"]
+[ext_resource type="Resource" path="res://data/statuses/ST010_warning.tres" id="4_ynxo4"]
+[ext_resource type="Resource" path="res://data/skills/SH003_ban_hammer.tres" id="5_62qji"]
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="6_2wci5"]
+
+[sub_resource type="Resource" id="Resource_cs6rn"]
+script = ExtResource("3_erkxs")
+status = ExtResource("4_ynxo4")
+flat = 1
+
+[resource]
+script = ExtResource("6_2wci5")
+trigger = 9
+who = 3
+only_skill = ExtResource("5_62qji")
+effects = Array[ExtResource("2_7oobp")]([SubResource("Resource_cs6rn")])
+id = "PC001"
+name = "Made an Example"
+text = "Defeating an enemy with Ban Hammer gives every other enemy {e1} Warning."

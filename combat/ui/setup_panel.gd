@@ -8,10 +8,10 @@ signal lobby_pressed
 
 const HELP := "Enemies declare their attacks first. Queue your own attacks to match them: the enemy you strike must fight you instead of its target. Anyone hit without a match is unguarded and takes 50% more damage, enemies included. Buffs, heals and debuffs work at once. Press End Turn to play out your queue in order."
 
-## Kept between fights.
+## Kept between fights. Everything but the level and difficulty is a database ID.
 static var config := {
-	"team": [["dez", "moderator"], ["odette", "lurker"], ["sunny", "superfan"]],
-	"level": 10, "formation": "normals", "difficulty": "easy",
+	"team": [["CH001", "CB001"], ["CH004", "CB004"], ["CH005", "CB005"]],
+	"level": 10, "formation": "FT001", "difficulty": "Easy",
 }
 
 var _characters: Array[OptionButton] = []
@@ -39,9 +39,9 @@ func _ready() -> void:
 	options.add_child(UiStyle.label("Level"))
 	options.add_child(_picker([1, 5, 10, 15, 20], ["1", "5", "10", "15", "20"], config.level, _set_option.bind("level")))
 	options.add_child(UiStyle.label("Enemies"))
-	options.add_child(_picker(Roster.FORMATIONS.keys(), _names(Roster.FORMATIONS), config.formation, _set_option.bind("formation")))
+	options.add_child(_picker(_ids("FT"), _names("FT"), config.formation, _set_option.bind("formation")))
 	options.add_child(UiStyle.label("Difficulty"))
-	options.add_child(_picker(Roster.DIFFICULTIES.keys(), _names(Roster.DIFFICULTIES), config.difficulty, _set_option.bind("difficulty")))
+	options.add_child(_picker(Database.rules.difficulty_names(), Database.rules.difficulty_names(), config.difficulty, _set_option.bind("difficulty")))
 	var lobby := UiStyle.button("Back to lobby", lobby_pressed.emit)
 	lobby.size_flags_horizontal = Control.SIZE_EXPAND | Control.SIZE_SHRINK_END
 	lobby.custom_minimum_size = Vector2(130, 42)
@@ -59,8 +59,8 @@ func _hero_column(slot: int) -> Control:
 	var column := VBoxContainer.new()
 	column.custom_minimum_size.x = 311
 	column.add_child(UiStyle.label("Hero %d" % (slot + 1), 17))
-	var character := _picker(Roster.CHARACTERS.keys(), _names(Roster.CHARACTERS), config.team[slot][0], _set_character.bind(slot))
-	var job := _picker(Roster.CLASSES.keys(), _names(Roster.CLASSES), config.team[slot][1], _set_class.bind(slot))
+	var character := _picker(_ids("CH"), _names("CH"), config.team[slot][0], _set_character.bind(slot))
+	var job := _picker(_ids("CB"), _names("CB"), config.team[slot][1], _set_class.bind(slot))
 	_characters.append(character)
 	_classes.append(job)
 	column.add_child(character)
@@ -82,8 +82,12 @@ func _picker(values: Array, names: Array, current: Variant, action: Callable) ->
 	return node
 
 
-func _names(table: Dictionary) -> Array:
-	return table.values().map(func(entry: Dictionary) -> String: return entry.name)
+func _ids(letters: String) -> Array:
+	return Database.list(letters).map(func(entry: DbEntry) -> String: return entry.id)
+
+
+func _names(letters: String) -> Array:
+	return Database.list(letters).map(func(entry: DbEntry) -> String: return entry.name)
 
 
 func _set_option(value: Variant, key: String) -> void:
@@ -108,9 +112,13 @@ func _set_class(id: String, slot: int) -> void:
 func _refresh() -> void:
 	for slot in 3:
 		var pair: Array = config.team[slot]
-		_characters[slot].select(Roster.CHARACTERS.keys().find(pair[0]))
-		_classes[slot].select(Roster.CLASSES.keys().find(pair[1]))
-		var u := Roster.make_hero(pair[0], pair[1], config.level)
+		_characters[slot].select(_ids("CH").find(pair[0]))
+		_classes[slot].select(_ids("CB").find(pair[1]))
+		var c := Database.find(pair[0]) as CharacterData
+		var job := Database.find(pair[1]) as ClassData
+		var u := Roster.make_hero(c, job, config.level)
 		_details[slot].text = "%s: %s\n\nHealth %d   Power %d   Will %d\nPerception %d   Speed %d   Skill %d\n\n%s\n%s" % [
-			Roster.CHARACTERS[pair[0]].archetype, Roster.CHARACTERS[pair[0]].bio, u.max_hp, u.stat("power"), u.stat("will"), u.stat("perception"),
-			u.stat("speed"), u.stat("skill"), Roster.CLASSES[pair[1]].text, Roster.CLASSES[pair[1]].passives]
+			c.archetype, c.describe(), u.max_hp, u.stat(Stats.Primary.POWER), u.stat(Stats.Primary.WILL), u.stat(Stats.Primary.PERCEPTION),
+			u.stat(Stats.Primary.SPEED), u.stat(Stats.Primary.SKILL), job.describe(), job.passives_text()]
+		if not u.gear.is_empty():
+			_details[slot].text += "\nGear: " + ", ".join(u.gear.map(func(item: EquipmentData) -> String: return item.name))

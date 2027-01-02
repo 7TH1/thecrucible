@@ -1,0 +1,26 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_lopxy"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="2_ur8kd"]
+[ext_resource type="Resource" path="res://data/statuses/ST010_warning.tres" id="3_pkhin"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_poovj"]
+
+[sub_resource type="Resource" id="Resource_2tmxr"]
+script = ExtResource("2_ur8kd")
+status = ExtResource("3_pkhin")
+flat = 1
+even_if_dodged = true
+
+[resource]
+script = ExtResource("4_poovj")
+max_targets = 3
+cost = 3
+cooldown = 2
+scaling = Dictionary[int, int]({
+0: 60
+})
+stamina_drain = 15
+effects = Array[ExtResource("1_lopxy")]([SubResource("Resource_2tmxr")])
+id = "SH004"
+name = "Purge"
+text = "Attack up to {targets} enemies of your choice for {damage} and give each {e1} Warning."

@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_7msqw"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="2_gofhu"]
+[ext_resource type="Resource" path="res://data/statuses/ST001_power_up.tres" id="3_gjpmv"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_ulh12"]
+
+[sub_resource type="Resource" id="Resource_gydot"]
+script = ExtResource("2_gofhu")
+status = ExtResource("3_gjpmv")
+scaling = Dictionary[int, int]({
+4: 50
+})
+
+[resource]
+script = ExtResource("4_ulh12")
+kind = 1
+target = 4
+stamina_drain = 0
+effects = Array[ExtResource("1_7msqw")]([SubResource("Resource_gydot")])
+id = "SH007"
+name = "Power Trip"
+text = "Gain Power Up equal to {e1}. {status1}"

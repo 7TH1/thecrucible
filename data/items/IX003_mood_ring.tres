@@ -1,0 +1,13 @@
+[gd_resource type="Resource" script_class="AccessoryData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_ybxpc"]
+[ext_resource type="Resource" path="res://data/passives/PI003_tainted_touch.tres" id="2_lpc36"]
+[ext_resource type="Script" path="res://data/types/accessory_data.gd" id="3_pv6or"]
+
+[resource]
+script = ExtResource("3_pv6or")
+passives = Array[ExtResource("1_ybxpc")]([ExtResource("2_lpc36")])
+flavor = "It has only ever shown one mood."
+cost = 120
+id = "IX003"
+name = "Mood Ring"

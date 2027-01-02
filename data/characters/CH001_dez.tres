@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_6bg7l"]
+[ext_resource type="Script" path="res://data/types/character_data.gd" id="2_jq3hi"]
+[ext_resource type="Resource" path="res://data/classes/CB001_moderator.tres" id="3_eh8el"]
+
+[resource]
+script = ExtResource("2_jq3hi")
+archetype = "Powerhouse"
+colors = Array[Color]([Color(0.70980394, 0.28235295, 0.22745098, 1), Color(0.22745098, 0.16470589, 0.16470589, 1), Color(0.8784314, 0.6901961, 0.5372549, 1)])
+starting_class = ExtResource("3_eh8el")
+health = 54
+stats = Dictionary[int, int]({
+0: 15,
+1: 13,
+2: 11,
+3: 12,
+4: 12
+})
+id = "CH001"
+name = "Dez"
+text = "Raid leader who yelled through every wipe."

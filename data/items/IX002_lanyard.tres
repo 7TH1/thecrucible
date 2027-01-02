@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AccessoryData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_ise51"]
+[ext_resource type="Resource" path="res://data/passives/PI002_second_wind.tres" id="2_ek2av"]
+[ext_resource type="Script" path="res://data/types/accessory_data.gd" id="3_yqibr"]
+
+[resource]
+script = ExtResource("3_yqibr")
+type = 1
+passives = Array[ExtResource("1_ise51")]([ExtResource("2_ek2av")])
+flavor = "All access. Nobody remembers to what."
+cost = 120
+id = "IX002"
+name = "Lanyard"

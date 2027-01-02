@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_p2ph1"]
+[ext_resource type="Script" path="res://data/types/effects/lock_effect.gd" id="2_ulno5"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="3_b5xms"]
+
+[sub_resource type="Resource" id="Resource_q3ue5"]
+script = ExtResource("2_ulno5")
+turns = 2
+can_be_resisted = true
+
+[resource]
+script = ExtResource("3_b5xms")
+kind = 1
+target = 1
+cost = 4
+cooldown = 2
+stamina_drain = 0
+effects = Array[ExtResource("1_p2ph1")]([SubResource("Resource_q3ue5")])
+id = "SH025"
+name = "Shadowban"
+text = "Lock a declared attack. It is cancelled and leaves an Opening, and the enemy can't use that move for {e1} after this one. It must use the move again before you can lock it again."

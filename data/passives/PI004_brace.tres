@@ -1,0 +1,20 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/stat_conversion.gd" id="1_e10mh"]
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="2_egiij"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="3_lonce"]
+[ext_resource type="Resource" path="res://data/statuses/ST025_counter_up.tres" id="4_8sgqd"]
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="5_gfv03"]
+
+[sub_resource type="Resource" id="Resource_geov4"]
+script = ExtResource("3_lonce")
+status = ExtResource("4_8sgqd")
+flat = 15
+
+[resource]
+script = ExtResource("5_gfv03")
+trigger = 4
+effects = Array[ExtResource("2_egiij")]([SubResource("Resource_geov4")])
+id = "PI004"
+name = "Brace"
+text = "When you're hit, gain {e1} Counter Up."

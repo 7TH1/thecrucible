@@ -1,0 +1,23 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_s7yay"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="2_82a2b"]
+[ext_resource type="Resource" path="res://data/statuses/ST001_power_up.tres" id="3_5f5vj"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_w8uyf"]
+
+[sub_resource type="Resource" id="Resource_k1lnd"]
+script = ExtResource("2_82a2b")
+status = ExtResource("3_5f5vj")
+scaling = Dictionary[int, int]({
+4: 75
+})
+
+[resource]
+script = ExtResource("4_w8uyf")
+kind = 1
+target = 2
+stamina_drain = 0
+effects = Array[ExtResource("1_s7yay")]([SubResource("Resource_k1lnd")])
+id = "SH029"
+name = "Hype"
+text = "Give a hero Power Up equal to {e1}. {status1}"

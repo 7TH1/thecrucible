@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StatusData" format=3]
+
+[ext_resource type="Script" path="res://data/types/status_data.gd" id="1_m0ggj"]
+
+[resource]
+script = ExtResource("1_m0ggj")
+short_name = "Got 'Em"
+color = Color(0.5803922, 0.3764706, 0.16470589, 1)
+max_stacks = 1
+kept = 0
+rule = 2
+id = "ST012"
+name = "Got 'Em"
+text = "The next counter this round is a critical hit."

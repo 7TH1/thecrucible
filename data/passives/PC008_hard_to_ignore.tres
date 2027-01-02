@@ -1,0 +1,17 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/stat_conversion.gd" id="1_lmugb"]
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="2_7cv6d"]
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="3_lele1"]
+
+[sub_resource type="Resource" id="Resource_g1grd"]
+script = ExtResource("1_lmugb")
+from = 4
+to = 8
+
+[resource]
+script = ExtResource("3_lele1")
+conversions = Array[ExtResource("1_lmugb")]([SubResource("Resource_g1grd")])
+id = "PC008"
+name = "Hard to Ignore"
+text = "{convert1} is added to Effect Chance."

@@ -1,6 +1,6 @@
 class_name Battle
 extends RefCounted
-## The combat rules, with no visuals. The screen calls these methods and plays back the events they return.
+## The combat rules, with no visuals. Numbers come from the database (see data/README.md). The screen calls these methods and plays back the events they return.
 ##
 ## A round: begin_round() runs the enemy turn (regen, casts, declared attacks) and starts the player's turn
 ## (regen). The player then calls use_instant() and queue_attack(). end_turn() locks the queue in, and
@@ -9,17 +9,6 @@ extends RefCounted
 ## Bleed triggers after each action its owner takes in combat: an attack, reply, counter or double hit.
 ## An attack on several targets is one action.
 
-const UNGUARDED_BONUS := 0.5
-const DOUBLE_SPEED := 1.5
-const STAMINA_REGEN := 10
-const BREAKER_UNGUARDED := 1.5
-const BREAKER_THROUGH_SHIELD := 0.5
-const MAX_WARNINGS := 3
-const DETONATE := 2.5
-const BLEED_KEPT := 0.75 ## Share of Bleed left after it triggers.
-## These halve at the start of their owner's turn, and debuffs at the end of combat. Bleed only fades by triggering.
-const BUFFS: Array[String] = ["power_up", "fortify", "smug", "slippery", "pent_up"]
-const DEBUFFS: Array[String] = ["poison", "weaken", "slow"]
 const ONGOING := 0
 const WON := 1
 const LOST := 2
@@ -31,6 +20,8 @@ var queue: Array[Dictionary] = []
 var round_number := 0
 var resolving := false
 var combat_ended := false
+var battle_ended := false
+var rules := Database.rules
 var rng := RandomNumberGenerator.new()
 
 var _events: Array[Dictionary] = []
@@ -49,7 +40,7 @@ func setup(hero_units: Array[CombatUnit], enemy_units: Array[CombatUnit], seed_v
 	else:
 		rng.randomize()
 	for e in enemies:
-		e.cast_wait = 0 if _data(e).cast_every == 1 else rng.randi_range(0, 1)
+		e.cast_wait = 0 if (e.data as EnemyData).cast_every == 1 else rng.randi_range(0, 1)
 
 
 func outcome() -> int:
@@ -113,31 +104,31 @@ func begin_round() -> Array[Dictionary]:
 	for e in enemies:
 		if e.can_act():
 			_declare(e)
-		e.locked_next = false
 	for h in heroes:
 		_turn_start(h)
-		h.ap = CombatUnit.MAX_AP if h.can_act() else 0
+		h.ap = rules.action_points if h.can_act() else 0
 		h.used_this_turn.clear()
 	_event("phase", {"text": "Your turn"})
 	return _take_events()
 
 
-## Where effects that trigger at the start of a battle go. Nothing has one yet.
-func _battle_start(_u: CombatUnit) -> void:
-	pass
+func _battle_start(u: CombatUnit) -> void:
+	_trigger(PassiveData.Trigger.START_OF_BATTLE, u)
 
 
 ## Regen, and buffs and shields fading. Skipped in round 1, so start of battle effects keep their full value.
 func _turn_start(u: CombatUnit) -> void:
-	if round_number == 1 or not u.alive():
+	if not u.alive():
 		return
-	if u.main_event:
-		u.main_event = false
-		u.stacks.power_up = 0
-	_halve(u, BUFFS)
+	if round_number > 1:
+		_regen_and_fade(u)
+	_trigger(PassiveData.Trigger.START_OF_TURN, u)
+
+
+func _regen_and_fade(u: CombatUnit) -> void:
+	_fade(u, StatusData.Fades.START_OF_OWNERS_TURN)
 	u.shield = floori(u.shield / 2.0)
 	u.openings = 0
-	u.got_em = false
 	u.cast_wait = maxi(0, u.cast_wait - 1)
 	match u.stun:
 		CombatUnit.STUN_NOW:
@@ -148,251 +139,377 @@ func _turn_start(u: CombatUnit) -> void:
 			u.stamina = u.max_stamina
 			_event("note", {"dst": u, "text": "Recovered"})
 		_:
-			u.stamina = minf(u.max_stamina, u.stamina + STAMINA_REGEN)
+			u.stamina = minf(u.max_stamina, u.stamina + rules.stamina_regen)
 
 
-func _halve(u: CombatUnit, keys: Array[String]) -> void:
-	for key in keys:
-		u.stacks[key] = floori(u.stacks[key] / 2.0)
-
-
-func _data(e: CombatUnit) -> Dictionary:
-	return Roster.ENEMIES[e.type_id]
+func _fade(u: CombatUnit, when: StatusData.Fades) -> void:
+	for id: String in u.stacks.keys():
+		var s := Database.status(id)
+		if s.fades != when or not u.stacks.has(id):
+			continue
+		u.set_stacks(s, s.after_fading(u.stacks[id]))
+		if s.rule == StatusData.Rule.OVERCHARGE and u.count(id) == 0:
+			u.set_stacks(s.linked_status, 0)
 
 
 func _enemy_casts(e: CombatUnit) -> void:
 	if e.cast_wait > 0:
 		return
-	var data := _data(e)
+	var data := e.data as EnemyData
+	var muted := e.status_with(StatusData.Rule.CANT_CAST)
+	if muted != null:
+		e.set_stacks(muted, 0)
 	if data.casts.is_empty():
-		e.silenced = false
 		return
 	e.cast_wait = data.cast_every
-	if e.silenced:
-		e.silenced = false
-		_event("note", {"dst": e, "text": "Muted! Can't cast"})
+	if muted != null:
+		_event("note", {"dst": e, "text": "%s! Can't cast" % muted.name})
 		return
-	var options: Array = data.casts.duplicate()
-	for i in int(data.cast_count):
-		var cast: String = options.pop_at(rng.randi_range(0, options.size() - 1))
-		var amount := floori(e.stat("skill") / 2.0)
-		match cast:
-			"shield":
-				e.shield += e.stat("skill")
-				_event("buff", {"src": e, "dst": e, "text": "+%d Shield" % e.stat("skill")})
-			"power_up":
-				_add_stack(e, e, "power_up", amount)
-			_:
-				var target := _random_living(heroes)
-				if target != null and _effect_lands(e, target):
-					_add_stack(e, target, cast, amount)
+	var options: Array[EnemyMove] = []
+	for move in data.casts:
+		if _move_allowed(e, move, {}):
+			options.append(move)
+	for i in mini(data.cast_count, options.size()):
+		var move := _roll_move(options) if data.cast_order == EnemyData.Order.RANDOM else options[0]
+		options.erase(move)
+		e.ready_round[move] = round_number + move.cooldown + 1
+		for target in _aim(e, move.skill, move.aim):
+			for effect in move.skill.effects:
+				_apply_effect(e, target, effect)
 
 
 func _declare(e: CombatUnit) -> void:
-	var data := _data(e)
-	var count: int = data.intents
-	if e.locked_next:
-		count -= 1
-		e.openings += 1
-		_event("note", {"dst": e, "text": "Locked: Opening!"})
-	for i in count:
+	var data := e.data as EnemyData
+	var used := {} ## EnemyMove -> times picked this round
+	var next := 0 ## Where a top to bottom list carries on
+	for i in data.attack_count:
+		var move := _pick_attack(e, data, used, next)
+		if move != null:
+			used[move] = used.get(move, 0) + 1
+			if not move.always_first:
+				next = data.attacks.find(move) + 1
 		var n := Intent.new()
 		n.id = _new_id()
 		n.enemy = e
-		n.type = data.attacks[rng.randi_range(0, data.attacks.size() - 1)]
-		if i == 0 and data.get("breaker_each_round", false):
-			n.type = "breaker"
-		var options := living(heroes)
-		var wanted: int = Intent.TYPES[n.type].count
-		while n.targets.size() < wanted and not options.is_empty():
-			n.targets.append(options.pop_at(rng.randi_range(0, options.size() - 1)))
+		n.move = move
+		n.skill = move.skill if move != null else data.basic_attack
+		n.round_declared = round_number
+		n.targets = _aim(e, n.skill, move.aim if move != null else EnemyMove.Aim.RANDOM)
 		intents.append(n)
+	for move: EnemyMove in used:
+		e.ready_round[move] = round_number + move.cooldown + 1
+
+
+## The next attack from the enemy's list, or null for its basic attack.
+func _pick_attack(e: CombatUnit, data: EnemyData, used: Dictionary, next: int) -> EnemyMove:
+	for move in data.attacks:
+		if move.always_first and _move_allowed(e, move, used):
+			return move
+	if data.attack_order == EnemyData.Order.RANDOM:
+		# A locked move stays in the draw, and its share goes to the basic attack. Otherwise locking a weak
+		# attack would only make the strong ones more common.
+		var options: Array[EnemyMove] = []
+		for move in data.attacks:
+			if not move.always_first and (_move_allowed(e, move, used) or _is_locked(e, move)):
+				options.append(move)
+		if options.is_empty():
+			return null
+		var rolled := _roll_move(options)
+		return rolled if _move_allowed(e, rolled, used) else null
+	for step in data.attacks.size():
+		var move := data.attacks[(next + step) % data.attacks.size()]
+		if not move.always_first and _move_allowed(e, move, used):
+			return move
+	return null
+
+
+func _roll_move(options: Array[EnemyMove]) -> EnemyMove:
+	var total := 0
+	for move in options:
+		total += move.weight
+	var roll := rng.randi_range(0, total - 1)
+	for move in options:
+		roll -= move.weight
+		if roll < 0:
+			return move
+	return options[0]
+
+
+func _move_allowed(e: CombatUnit, move: EnemyMove, used: Dictionary) -> bool:
+	if int(e.ready_round.get(move, 0)) > round_number:
+		return false
+	if move.uses_per_turn > 0 and int(used.get(move, 0)) >= move.uses_per_turn:
+		return false
+	match move.when:
+		EnemyMove.When.ROUND_ONE: return round_number == 1
+		EnemyMove.When.EVERY_N_ROUNDS: return round_number % maxi(1, move.value) == 0
+		EnemyMove.When.BELOW_HEALTH: return e.hp * 100 < e.max_hp * move.value
+	return true
+
+
+## Resting because of a Lock.
+func _is_locked(e: CombatUnit, move: EnemyMove) -> bool:
+	return e.locked.has(move) and int(e.ready_round.get(move, 0)) > round_number
+
+
+## Who an enemy's skill goes for. Stops early when there are fewer heroes than it can hit.
+func _aim(e: CombatUnit, skill: SkillData, aim: EnemyMove.Aim) -> Array[CombatUnit]:
+	var result: Array[CombatUnit] = []
+	match skill.target:
+		SkillData.Target.SELF: return [e]
+		SkillData.Target.ALL_ALLIES: return living(enemies)
+		SkillData.Target.ALLY, SkillData.Target.OTHER_ALLY:
+			result.append_array(living(enemies))
+			if skill.target == SkillData.Target.OTHER_ALLY:
+				result.erase(e)
+			while result.size() > 1:
+				result.remove_at(rng.randi_range(0, result.size() - 1))
+			return result
+	var options := living(heroes)
+	var wanted := options.size() if skill.target == SkillData.Target.ALL_FOES else skill.max_targets
+	while result.size() < wanted and not options.is_empty():
+		var best := rng.randi_range(0, options.size() - 1) # Ties go to a random hero
+		if aim != EnemyMove.Aim.RANDOM:
+			for i in options.size():
+				if _aim_score(options[i], aim) > _aim_score(options[best], aim):
+					best = i
+		result.append(options.pop_at(best))
+	return result
+
+
+func _aim_score(h: CombatUnit, aim: EnemyMove.Aim) -> float:
+	match aim:
+		EnemyMove.Aim.LOWEST_HEALTH: return -h.hp
+		EnemyMove.Aim.HIGHEST_HEALTH: return h.hp
+		EnemyMove.Aim.LOWEST_STAMINA: return -h.stamina
+		EnemyMove.Aim.HIGHEST_POWER: return h.stat(Stats.Primary.POWER)
+	return 0.0
 
 
 # --- Player turn -------------------------------------------------------------
 
 ## Returns "" when the skill can be used, or the reason it can't.
-func why_not(h: CombatUnit, skill_id: String) -> String:
-	var skill := SkillDB.get_skill(skill_id)
+func why_not(h: CombatUnit, skill: SkillData) -> String:
 	if resolving:
 		return "The turn is resolving."
 	if not h.alive():
 		return "%s is down." % h.display_name
 	if h.stun != CombatUnit.STUN_NONE:
 		return "%s is stunned." % h.display_name
-	if skill_id != SkillDB.BASIC and h.used_this_turn.has(skill_id):
+	if h.used_this_turn.has(skill):
 		return "Already used this turn."
-	if int(h.ready_round.get(skill_id, 0)) > round_number:
-		return "Ready in %d turn(s)." % (int(h.ready_round[skill_id]) - round_number)
-	if h.ap < int(skill.cost):
+	if int(h.ready_round.get(skill, 0)) > round_number:
+		return "Ready in %d turn(s)." % (int(h.ready_round[skill]) - round_number)
+	if h.ap < skill.cost:
 		return "Needs %d action points." % skill.cost
-	if skill.has("clashes") and _unclaimed().is_empty():
+	if skill.clashes() and _unclaimed().is_empty():
 		return "No unmatched attacks to clash with."
 	return ""
 
 
-func can_target(h: CombatUnit, skill_id: String, target: CombatUnit, intent: Intent = null) -> bool:
+func can_target(h: CombatUnit, skill: SkillData, target: CombatUnit, intent: Intent = null) -> bool:
 	if target == null or not target.alive():
 		return false
-	match String(SkillDB.get_skill(skill_id).target):
-		"enemy": return not target.is_hero
-		"intent":
+	match skill.target:
+		SkillData.Target.FOE: return not target.is_hero
+		SkillData.Target.DECLARED_ATTACK:
 			if target.is_hero:
 				return false
-			var n := intent if intent != null else _best_intent(h, skill_id, target)
-			return n != null and _intent_ok(h, skill_id, n)
-		"ally": return target.is_hero
-		"other_ally": return target.is_hero and target != h
-		"self": return target == h
+			if skill.is_attack():
+				return true
+			var n := intent if intent != null else _best_intent(h, skill, target)
+			return n != null and _intent_ok(h, skill, n)
+		SkillData.Target.ALLY: return target.is_hero
+		SkillData.Target.OTHER_ALLY: return target.is_hero and target != h
+		SkillData.Target.SELF: return target == h
 	return true
 
 
-func _intent_ok(h: CombatUnit, skill_id: String, n: Intent) -> bool:
+func _intent_ok(h: CombatUnit, skill: SkillData, n: Intent) -> bool:
 	if not n.live:
 		return false
-	if skill_id == "bait":
-		return n.claimed_by < 0 and not n.hits_everyone() and not n.targets.has(h)
+	for effect in skill.effects:
+		if effect is BaitEffect and (n.claimed_by >= 0 or n.hits_everyone() or n.targets.has(h)):
+			return false
+		if effect is LockEffect and not n.can_be_locked():
+			return false
 	return true
 
 
 ## The attack a Lock or Bait picks when the player clicks the enemy instead of one attack.
-func _best_intent(h: CombatUnit, skill_id: String, enemy: CombatUnit) -> Intent:
+func _best_intent(h: CombatUnit, skill: SkillData, enemy: CombatUnit) -> Intent:
 	var best: Intent = null
-	var best_score := -1
+	var best_score := 0
 	for n in live_intents(enemy):
-		if not _intent_ok(h, skill_id, n):
+		if not _intent_ok(h, skill, n):
 			continue
-		var score: int = {"breaker": 4, "area": 3, "multi": 2, "single": 1}[n.type]
-		if n.claimed_by >= 0:
-			score -= 4
+		var score := n.threat() - (100000 if n.claimed_by >= 0 else 0)
 		if best == null or score > best_score:
 			best = n
 			best_score = score
 	return best
 
 
-func use_instant(h: CombatUnit, skill_id: String, target: CombatUnit, intent: Intent = null) -> Array[Dictionary]:
+func use_instant(h: CombatUnit, skill: SkillData, target: CombatUnit, intent: Intent = null) -> Array[Dictionary]:
 	_events = []
-	if why_not(h, skill_id) != "" or SkillDB.is_attack(skill_id):
+	if why_not(h, skill) != "" or skill.is_attack():
 		return _take_events()
-	var skill := SkillDB.get_skill(skill_id)
 	var chosen: Array[CombatUnit] = []
-	match String(skill.target):
-		"all_allies": chosen = living(heroes)
-		"all_enemies": chosen = living(enemies)
+	match skill.target:
+		SkillData.Target.ALL_ALLIES: chosen = living(heroes)
+		SkillData.Target.ALL_FOES: chosen = living(enemies)
 		_:
-			if not can_target(h, skill_id, target, intent):
+			if not can_target(h, skill, target, intent):
 				return _take_events()
 			chosen = [target]
-	if skill.target == "intent" and intent == null:
-		intent = _best_intent(h, skill_id, target)
-	_pay(h, skill_id)
+	if skill.target == SkillData.Target.DECLARED_ATTACK and intent == null:
+		intent = _best_intent(h, skill, target)
+	_pay(h, skill)
 	_event("cast", {"src": h, "text": skill.name})
 	for t in chosen:
-		_apply_instant(h, skill_id, skill, t, intent)
+		for effect in skill.effects:
+			_apply_effect(h, t, effect, {"skill": skill, "intent": intent})
 	return _take_events()
 
 
-func _apply_instant(h: CombatUnit, skill_id: String, skill: Dictionary, t: CombatUnit, intent: Intent) -> void:
-	if skill.get("resistable", false) and not _effect_lands(h, t):
+# --- Effects and passives ----------------------------------------------------
+
+## Does one effect from a skill or passive. "how" can hold the skill, the declared attack it was aimed at,
+## excess healing, and whether it came from a passive.
+func _apply_effect(src: CombatUnit, t: CombatUnit, effect: SkillEffect, how := {}) -> void:
+	if not t.alive():
 		return
-	if skill.has("shield"):
-		var amount := roundi(h.stat("will") * float(skill.shield))
-		t.shield += amount
-		_event("buff", {"src": h, "dst": t, "text": "+%d Shield" % amount})
-		if skill.get("pent_from_shield", false):
-			_add_stack(h, h, "pent_up", amount)
-	if skill.has("stack"):
-		var amount := floori(h.stat("skill") * float(skill.skill_share))
-		_add_stack(h, t, skill.stack, amount)
-		if skill.get("pent_from_stack", false):
-			_add_stack(h, h, "pent_up", amount)
-	if skill.has("heal"):
-		var amount := roundi(h.stat("perception") * float(skill.heal))
+	if effect.can_be_resisted and src.is_hero != t.is_hero and not _effect_lands(src, t):
+		return
+	if effect is StatusEffect:
+		var e := effect as StatusEffect
+		var amount := e.flat + floori(_scaled(src, e.scaling, e.status))
+		_add_stack(src, t, e.status, amount)
+		if e.also_gain != null:
+			_add_stack(src, src, e.also_gain, amount)
+	elif effect is ShieldEffect:
+		var e := effect as ShieldEffect
+		var amount := e.flat + roundi(_scaled(src, e.scaling)) + floori(int(how.get("excess", 0)) * e.of_excess_healing / 100.0)
+		if amount > 0:
+			t.shield += amount
+			_event("buff", {"src": src, "dst": t, "text": "+%d Shield" % amount})
+		if e.also_gain != null:
+			_add_stack(src, src, e.also_gain, amount)
+	elif effect is HealEffect:
+		var e := effect as HealEffect
+		var amount := e.flat + roundi(_scaled(src, e.scaling))
 		var healed := mini(amount, t.max_hp - t.hp)
 		t.hp += healed
-		_event("heal", {"src": h, "dst": t, "amount": healed})
-		if h.class_id == "superfan":
-			_add_stack(h, t, "power_up", 5)
-			var extra := floori((amount - healed) / 2.0)
-			if skill_id == "patch_up" and extra > 0:
-				t.shield += extra
-				_event("buff", {"src": h, "dst": t, "text": "+%d Shield" % extra})
-	if skill.has("stamina"):
-		t.stamina = minf(t.max_stamina, t.stamina + float(skill.stamina))
-		_event("buff", {"src": h, "dst": t, "text": "+%d Stamina" % skill.stamina})
-	match String(skill.get("effect", "")):
-		"silence":
-			t.silenced = true
-			_event("buff", {"src": h, "dst": t, "text": "Muted"})
-		"got_em":
-			t.got_em = true
-			_event("buff", {"src": h, "dst": t, "text": "Next counter crits"})
-		"main_event":
-			t.main_event = true
-			t.stacks.power_up *= 2
-			_event("buff", {"src": h, "dst": t, "text": "Power Up doubled!"})
-		"cleanse":
-			_halve(t, ["poison", "weaken", "bleed"])
-			_event("buff", {"src": h, "dst": t, "text": "Debuffs halved"})
-		"detonate":
-			var damage := roundi(t.stacks.poison * DETONATE)
-			t.stacks.poison = 0
-			t.hp = maxi(0, t.hp - damage)
-			_event("damage", {"src": h, "dst": t, "amount": damage, "label": "Call Out"})
-			_check_death(t)
-		"bait":
-			for i in intent.targets.size():
-				if intent.targets[i] != h:
-					intent.targets[i] = h
-					break
-			_event("buff", {"src": h, "dst": h, "text": "Come at me!"})
-		"lock":
-			_lock(intent)
-			if int(skill.turns) > 1:
-				t.locked_next = true
+		_event("heal", {"src": src, "dst": t, "amount": healed})
+		if not how.get("passive", false): # Or a passive that heals would trigger itself
+			_trigger(PassiveData.Trigger.ON_HEAL, src, t, {"skill": how.get("skill"), "excess": amount - healed})
+	elif effect is StaminaEffect:
+		var amount := (effect as StaminaEffect).amount
+		t.stamina = minf(t.max_stamina, t.stamina + amount)
+		_event("buff", {"src": src, "dst": t, "text": "+%d Stamina" % amount})
+	elif effect is ScaleStatusEffect:
+		var e := effect as ScaleStatusEffect
+		for s in e.statuses:
+			t.set_stacks(s, floori(t.count(s.id) * e.percent / 100.0))
+		_event("buff", {"src": src, "dst": t, "text": e.message})
+	elif effect is DetonateEffect:
+		var e := effect as DetonateEffect
+		var damage := roundi(t.count(e.status.id) * e.multiplier)
+		t.set_stacks(e.status, 0)
+		var skill: SkillData = how.get("skill")
+		_pure_damage(t, damage, skill.name if skill != null else e.status.name, src)
+	elif effect is BaitEffect:
+		var n: Intent = how.intent
+		if not n.targets.has(src):
+			n.targets[0] = src
+		_event("buff", {"src": src, "dst": src, "text": "Come at me!"})
+	elif effect is LockEffect:
+		_lock(how.intent, (effect as LockEffect).turns)
 
 
-func _lock(n: Intent) -> void:
+## Percent of the fighter's stats, added up. A status never boosts how much of itself is added.
+func _scaled(u: CombatUnit, scaling: Dictionary[Stats.Primary, int], status: StatusData = null) -> float:
+	var total := 0.0
+	for key in scaling:
+		total += u.stat(key, status) * scaling[key] / 100.0
+	return total
+
+
+## Runs the owner's passives that wait for this moment. "other" is whoever was hit, healed or struck.
+func _trigger(when: PassiveData.Trigger, owner: CombatUnit, other: CombatUnit = null, how := {}) -> void:
+	for p in owner.passives:
+		if p.trigger == when:
+			_run_passive(p, owner, other, how)
+
+
+func _run_passive(p: PassiveData, owner: CombatUnit, other: CombatUnit, how := {}) -> void:
+	if p.only_skill != null and p.only_skill != how.get("skill"):
+		return
+	var chosen: Array[CombatUnit] = []
+	match p.who:
+		PassiveData.Who.OWNER: chosen = [owner]
+		PassiveData.Who.OTHER:
+			if other != null:
+				chosen = [other]
+		PassiveData.Who.ALL_ALLIES: chosen = living(heroes if owner.is_hero else enemies)
+		PassiveData.Who.ALL_FOES: chosen = living(enemies if owner.is_hero else heroes)
+	for t in chosen:
+		for effect in p.effects:
+			_apply_effect(owner, t, effect, {"skill": how.get("skill"), "excess": how.get("excess", 0), "passive": true})
+
+
+## For passives such as Paper Trail, which a team only benefits from once.
+func _trigger_team(when: PassiveData.Trigger, team: Array[CombatUnit], other: CombatUnit) -> void:
+	var done := {}
+	for u in living(team):
+		for p in u.passives:
+			if p.trigger == when and not done.has(p):
+				done[p] = true
+				_run_passive(p, u, other)
+
+
+func _lock(n: Intent, turns: int) -> void:
 	n.live = false
-	n.locked = true
+	n.enemy.locked[n.move] = round_number
+	n.enemy.ready_round[n.move] = maxi(n.enemy.ready_round.get(n.move, 0), round_number + turns + 1)
 	n.enemy.openings += 1
 	# An attack that was going to match it strikes into the Opening instead.
 	var item := queue_item(n.claimed_by)
 	n.claimed_by = -1
 	if not item.is_empty():
 		item.intents.erase(n.id)
-		if not SkillDB.get_skill(item.skill).has("clashes"):
+		if not (item.skill as SkillData).clashes():
 			item.openings.append(n.enemy)
 	_event("note", {"dst": n.enemy, "text": "Locked: Opening!"})
 
 
-func _pay(h: CombatUnit, skill_id: String) -> void:
-	h.ap -= int(SkillDB.get_skill(skill_id).cost)
-	if skill_id != SkillDB.BASIC:
-		h.used_this_turn[skill_id] = true
-	if SkillDB.every(skill_id) > 1:
-		h.ready_round[skill_id] = round_number + SkillDB.every(skill_id)
+# --- Queueing attacks --------------------------------------------------------
+
+func _pay(h: CombatUnit, skill: SkillData) -> void:
+	h.ap -= skill.cost
+	if skill != h.normal_attack:
+		h.used_this_turn[skill] = true
+	if skill.cooldown > 0:
+		h.ready_round[skill] = round_number + skill.cooldown + 1
 
 
 ## How many targets the player may pick for a multi-target attack, or 1 for any other skill.
-func max_picks(skill_id: String) -> int:
-	var skill := SkillDB.get_skill(skill_id)
-	if skill.has("clashes"):
-		return mini(int(skill.clashes), _unclaimed().size())
-	if skill.has("enemies"):
-		return mini(int(skill.enemies), living(enemies).size())
+func max_picks(skill: SkillData) -> int:
+	if skill.clashes():
+		return mini(skill.max_targets, _unclaimed().size())
+	if skill.is_multi():
+		return mini(skill.max_targets, living(enemies).size())
 	return 1
 
 
 ## Turns a click into one pick for a multi-target attack: {"enemy", "intent"}. Empty if it can't be picked.
 ## Flame War picks declared attacks, so it can pick one enemy several times. Purge picks each enemy once.
-func make_pick(h: CombatUnit, skill_id: String, enemy: CombatUnit, intent: Intent, picks: Array[Dictionary]) -> Dictionary:
-	if not can_target(h, skill_id, enemy):
+func make_pick(h: CombatUnit, skill: SkillData, enemy: CombatUnit, intent: Intent, picks: Array[Dictionary]) -> Dictionary:
+	if not can_target(h, skill, enemy):
 		return {}
 	if intent != null and (not intent.live or intent.claimed_by >= 0 or intent.enemy != enemy):
 		intent = null
-	if SkillDB.get_skill(skill_id).has("clashes"):
+	if skill.clashes():
 		var taken := picks.map(func(pick: Dictionary) -> Intent: return pick.intent)
 		if intent != null:
 			return {} if taken.has(intent) else {"enemy": enemy, "intent": intent}
@@ -408,38 +525,37 @@ func make_pick(h: CombatUnit, skill_id: String, enemy: CombatUnit, intent: Inten
 
 
 ## Queues a multi-target attack on exactly these picks, struck in the order they were picked.
-func queue_picks(h: CombatUnit, skill_id: String, picks: Array[Dictionary]) -> Dictionary:
-	if picks.is_empty() or picks.size() > max_picks(skill_id) or why_not(h, skill_id) != "":
+func queue_picks(h: CombatUnit, skill: SkillData, picks: Array[Dictionary]) -> Dictionary:
+	if picks.is_empty() or picks.size() > max_picks(skill) or why_not(h, skill) != "":
 		return {}
-	var item := {"id": _new_id(), "hero": h, "skill": skill_id, "enemy": picks[0].enemy, "intents": [], "enemies": [], "openings": []}
+	var item := {"id": _new_id(), "hero": h, "skill": skill, "enemy": picks[0].enemy, "intents": [], "enemies": [], "openings": []}
 	for pick in picks:
 		if not item.enemies.has(pick.enemy):
 			item.enemies.append(pick.enemy)
 		if pick.intent != null:
 			item.intents.append(pick.intent.id)
 			pick.intent.claimed_by = item.id
-	_pay(h, skill_id)
+	_pay(h, skill)
 	queue.append(item)
 	return item
 
 
 ## Queues an attack. With no intent given, it picks the most useful thing to strike.
 ## Multi-target attacks fill their other targets automatically here. The screen uses queue_picks() instead.
-func queue_attack(h: CombatUnit, skill_id: String, enemy: CombatUnit, intent: Intent = null) -> Dictionary:
-	if why_not(h, skill_id) != "" or not SkillDB.is_attack(skill_id) or not can_target(h, skill_id, enemy):
+func queue_attack(h: CombatUnit, skill: SkillData, enemy: CombatUnit, intent: Intent = null) -> Dictionary:
+	if why_not(h, skill) != "" or not skill.is_attack() or not can_target(h, skill, enemy):
 		return {}
-	var skill := SkillDB.get_skill(skill_id)
-	var item := {"id": _new_id(), "hero": h, "skill": skill_id, "enemy": enemy, "intents": [], "enemies": [enemy], "openings": []}
+	var item := {"id": _new_id(), "hero": h, "skill": skill, "enemy": enemy, "intents": [], "enemies": [enemy], "openings": []}
 	if intent != null and (not intent.live or intent.claimed_by >= 0 or intent.enemy != enemy):
 		intent = null
-	if skill.has("clashes"):
+	if skill.clashes():
 		for n in _clash_order(h, enemy, intent):
-			if item.intents.size() < int(skill.clashes):
+			if item.intents.size() < skill.max_targets:
 				item.intents.append(n.id)
-	elif skill.has("enemies"):
+	elif skill.is_multi():
 		for step in range(1, enemies.size()):
 			var other := enemies[(enemy.index + step) % enemies.size()]
-			if other.alive() and item.enemies.size() < int(skill.enemies):
+			if other.alive() and item.enemies.size() < skill.max_targets:
 				item.enemies.append(other)
 		for e: CombatUnit in item.enemies:
 			var n := intent if e == enemy and intent != null else _default_intent(h, e)
@@ -455,7 +571,7 @@ func queue_attack(h: CombatUnit, skill_id: String, enemy: CombatUnit, intent: In
 			item.intents.append(n.id)
 	for id: int in item.intents:
 		intent_by_id(id).claimed_by = item.id
-	_pay(h, skill_id)
+	_pay(h, skill)
 	queue.append(item)
 	return item
 
@@ -468,7 +584,7 @@ func unqueue(id: int) -> void:
 		if n.claimed_by == id:
 			n.claimed_by = -1
 	var h: CombatUnit = item.hero
-	h.ap += int(SkillDB.get_skill(item.skill).cost)
+	h.ap += (item.skill as SkillData).cost
 	h.used_this_turn.erase(item.skill)
 	h.ready_round.erase(item.skill)
 	queue.erase(item)
@@ -523,30 +639,30 @@ func _clash_order(h: CombatUnit, enemy: CombatUnit, first: Intent) -> Array[Inte
 # --- Forecast ----------------------------------------------------------------
 
 ## What the player can expect from an attack, before any dice are rolled.
-func forecast(h: CombatUnit, skill_id: String, enemy: CombatUnit, intent: Intent = null) -> Dictionary:
-	var wide := SkillDB.get_skill(skill_id).has("clashes") or SkillDB.get_skill(skill_id).has("enemies")
+func forecast(h: CombatUnit, skill: SkillData, enemy: CombatUnit, intent: Intent = null) -> Dictionary:
+	var wide := skill.is_multi()
 	var opening := intent == null and not wide and free_openings(enemy) > 0
 	if intent == null and not opening:
 		intent = _default_intent(h, enemy)
 	var unguarded := opening or enemy.stun != CombatUnit.STUN_NONE or live_intents(enemy).is_empty()
-	var attack := _attack_profile(h, skill_id, enemy)
+	var attack := _attack_profile(h, skill, enemy)
 	var result := {
-		"damage": _damage(attack.raw, h, enemy, attack.extra, unguarded, false),
+		"damage": _total_damage(attack, h, enemy, unguarded),
 		"hit": _hit_chance(h, enemy), "crit": _crit_chance(h, enemy), "unguarded": unguarded, "opening": opening,
-		"double": unguarded and h.speed() >= DOUBLE_SPEED * enemy.speed(),
+		"double": unguarded and _doubles(h, enemy),
 		"first": h.speed() >= enemy.speed(), "reply": 0, "reply_hit": 0,
 	}
 	if not unguarded:
 		if intent == null:
 			intent = live_intents(enemy)[0]
-		result.reply = _damage(enemy.stat("power") * intent.share(), enemy, h, 0.0, false, false)
+		result.reply = incoming_damage(intent, h, false)
 		result.reply_hit = _hit_chance(enemy, h)
 	return result
 
 
 ## Damage a declared attack would do to this hero, for the numbers on the screen.
 func incoming_damage(n: Intent, h: CombatUnit, unguarded := true) -> int:
-	return _damage(n.enemy.stat("power") * n.share(), n.enemy, h, 0.0, unguarded, false)
+	return _total_damage(_attack_profile(n.enemy, n.skill, h), n.enemy, h, unguarded)
 
 
 ## Attack damage this hero should expect this round if nothing dodges, blocks or crits.
@@ -566,12 +682,19 @@ func expected_damage(h: CombatUnit) -> int:
 ## Damage that ignores shields: Bleed from this hero's queued attacks, then Poison. Counters and doubles can add more Bleed.
 func expected_pure_damage(h: CombatUnit) -> int:
 	var total := 0
-	var bleed: int = h.stacks.bleed
+	var left := {}
+	for id: String in h.stacks:
+		var s := Database.status(id)
+		if s.hurts == StatusData.Hurts.AFTER_EACH_ACTION:
+			left[s] = h.stacks[id]
+		elif s.hurts == StatusData.Hurts.END_OF_COMBAT:
+			total += h.stacks[id]
 	for item in queue:
 		if item.hero == h:
-			total += bleed
-			bleed = _bleed_left(bleed)
-	return total + int(h.stacks.poison)
+			for s: StatusData in left:
+				total += left[s]
+				left[s] = s.after_fading(left[s])
+	return total
 
 
 # --- Resolution --------------------------------------------------------------
@@ -608,99 +731,94 @@ func _end_combat() -> void:
 	combat_ended = true
 	_event("phase", {"text": "End of combat"})
 	for u: CombatUnit in heroes + enemies:
-		if u.alive() and u.stacks.poison > 0:
-			_pure_damage(u, u.stacks.poison, "Poison")
-		_halve(u, DEBUFFS)
+		for id: String in u.stacks.keys():
+			var s := Database.status(id)
+			if s.hurts == StatusData.Hurts.END_OF_COMBAT and u.alive():
+				_pure_damage(u, u.stacks[id], s.name)
+		_fade(u, StatusData.Fades.END_OF_COMBAT)
 
 
-func _pure_damage(u: CombatUnit, amount: int, label: String) -> void:
+func _pure_damage(u: CombatUnit, amount: int, label: String, src: CombatUnit = null) -> void:
 	u.hp = maxi(0, u.hp - amount)
-	_event("damage", {"dst": u, "amount": amount, "label": label})
+	var event := {"dst": u, "amount": amount, "label": label}
+	if src != null:
+		event.src = src
+	_event("damage", event)
 	_check_death(u)
 
 
-## Call after each action a unit takes in combat.
-func _trigger_bleed(u: CombatUnit) -> void:
-	if not u.alive() or u.stacks.bleed <= 0:
-		return
-	var damage: int = u.stacks.bleed
-	u.stacks.bleed = _bleed_left(damage)
-	_pure_damage(u, damage, "Bleed")
-
-
-func _bleed_left(stacks: int) -> int:
-	return floori(stacks * BLEED_KEPT)
+## Call after each action a unit takes in combat. Triggers Bleed.
+func _after_action(u: CombatUnit) -> void:
+	for id: String in u.stacks.keys():
+		var s := Database.status(id)
+		if s.hurts == StatusData.Hurts.AFTER_EACH_ACTION and u.alive():
+			var damage: int = u.stacks[id]
+			if s.fades == StatusData.Fades.WHEN_IT_TRIGGERS:
+				u.set_stacks(s, s.after_fading(damage))
+			_pure_damage(u, damage, s.name)
 
 
 func _resolve_item(item: Dictionary) -> void:
 	var h: CombatUnit = item.hero
-	var skill := SkillDB.get_skill(item.skill)
+	var skill: SkillData = item.skill
 	if not h.can_act():
 		if h.alive():
 			_event("note", {"dst": h, "text": "%s lost" % skill.name})
 		return
 	_event("attack", {"src": h, "dst": item.enemy, "text": skill.name})
-	var multi := skill.has("clashes") or skill.has("enemies")
+	var multi := skill.is_multi()
 	var swung := false
-	if skill.has("clashes"):
-		for id: int in item.intents:
-			var n := intent_by_id(id)
-			if n.live and h.can_act():
-				if _fight(h, n.enemy, _attack_profile(h, item.skill, n.enemy), n, false, multi):
-					swung = true
-		if swung:
-			_trigger_bleed(h)
-		return
 	var struck := false
-	for e: CombatUnit in item.enemies:
-		if not e.alive() or not h.can_act():
+	for strike in _strikes(item):
+		var e: CombatUnit = strike.enemy
+		var n: Intent = strike.intent
+		if not e.alive() or not h.can_act() or (skill.clashes() and not n.live):
 			continue
 		struck = true
-		var n: Intent = null
-		for id: int in item.intents:
-			var option := intent_by_id(id)
-			if option.enemy == e and option.live:
-				n = option
-		var attack := _attack_profile(h, item.skill, e)
 		# A hero stunned or beaten before their blow lands doesn't use up or apply anything.
-		if not _fight(h, e, attack, n, item.openings.has(e), multi):
+		if not _fight(h, e, _attack_profile(h, skill, e), n, item.openings.has(e), multi):
 			continue
 		swung = true
-		if skill.has("per_warning"):
-			e.warnings = 0
-		if skill.has("warning") and e.alive():
-			e.warnings = mini(MAX_WARNINGS, e.warnings + int(skill.warning))
-			_event("note", {"dst": e, "text": "Warning %d/%d" % [e.warnings, MAX_WARNINGS]})
-		if item.skill == "ban_hammer" and not e.alive():
-			for other in living(enemies):
-				other.warnings = mini(MAX_WARNINGS, other.warnings + 1)
-				_event("note", {"dst": other, "text": "Warning %d/%d" % [other.warnings, MAX_WARNINGS]})
-	if skill.get("uses_pent_up", false) and swung:
-		h.stacks.pent_up = 0
+		if skill.spends != null and skill.spends_targets_stacks:
+			e.set_stacks(skill.spends, 0)
+		if not e.alive():
+			_trigger(PassiveData.Trigger.ON_DEFEAT, h, e, {"skill": skill})
+	if skill.spends != null and not skill.spends_targets_stacks and swung:
+		h.set_stacks(skill.spends, 0)
 	if multi and swung:
-		_trigger_bleed(h)
-	if not struck:
+		_after_action(h)
+	if not struck and not skill.clashes():
 		_event("note", {"dst": h, "text": "No target left"})
 
 
-func _attack_profile(h: CombatUnit, skill_id: String, enemy: CombatUnit) -> Dictionary:
-	var skill := SkillDB.get_skill(skill_id)
-	var raw := 0.0
-	for key in Roster.STATS:
-		raw += h.stat(key) * float(skill.get(key, 0.0))
-	raw += h.stat("power") * float(skill.get("per_warning", 0.0)) * enemy.warnings
-	if skill.get("uses_pent_up", false):
-		raw += h.stacks.pent_up
-	return {"raw": raw, "extra": 0.0, "drain": float(skill.drain), "crush": skill.get("crush", false), "breaker": false,
-		"bleed": floori(h.stat("skill") * float(skill.get("bleed", 0.0)))}
+## What a queued attack goes for, in order: {"enemy", "intent"}. A clash strikes declared attacks, others strike enemies.
+func _strikes(item: Dictionary) -> Array[Dictionary]:
+	var result: Array[Dictionary] = []
+	if (item.skill as SkillData).clashes():
+		for id: int in item.intents:
+			var n := intent_by_id(id)
+			result.append({"enemy": n.enemy, "intent": n})
+		return result
+	for e: CombatUnit in item.enemies:
+		var matched: Intent = null
+		for id: int in item.intents:
+			var n := intent_by_id(id)
+			if n.enemy == e and n.live:
+				matched = n
+		result.append({"enemy": e, "intent": matched})
+	return result
 
 
-func _enemy_profile(n: Intent) -> Dictionary:
-	return {"raw": n.enemy.stat("power") * n.share(), "extra": 0.0, "drain": n.drain(), "crush": false, "breaker": n.type == "breaker"}
-
-
-func _basic_profile(u: CombatUnit) -> Dictionary:
-	return {"raw": float(u.stat("power")), "extra": 0.0, "drain": 25.0, "crush": false, "breaker": false}
+## Everything about an attack that _attack() needs. "raw" is the damage of all hits together, before bonuses.
+func _attack_profile(a: CombatUnit, skill: SkillData, d: CombatUnit) -> Dictionary:
+	var raw := _scaled(a, skill.scaling)
+	for item in a.gear:
+		if item is WeaponData:
+			raw += a.stat((item as WeaponData).stat()) * (item as WeaponData).damage_bonus / 100.0
+	if skill.spends != null:
+		var spent := (d if skill.spends_targets_stacks else a).count(skill.spends.id)
+		raw += spent * (_scaled(a, skill.per_stack_scaling) + skill.per_stack_damage)
+	return {"skill": skill, "raw": raw, "extra": 0.0}
 
 
 ## A hero's attack on an enemy: into an Opening, a clash, or a free hit on an unguarded enemy.
@@ -710,14 +828,11 @@ func _fight(h: CombatUnit, e: CombatUnit, attack: Dictionary, n: Intent, opening
 	if opening and e.openings > 0:
 		e.openings -= 1
 		_event("note", {"dst": e, "text": "Opening!"})
-		_hit(h, e, attack, true, false)
+		_attack(h, e, attack, true, false)
 		if e.alive():
-			for ally in living(heroes):
-				if ally.class_id == "lurker":
-					_add_stack(ally, e, "poison", 5)
-					break
+			_trigger_team(PassiveData.Trigger.TEAM_STRIKES_OPENING, heroes, e)
 		if not multi:
-			_trigger_bleed(h)
+			_after_action(h)
 		_try_double(h, e, false)
 		return true
 	if n == null:
@@ -729,9 +844,9 @@ func _fight(h: CombatUnit, e: CombatUnit, attack: Dictionary, n: Intent, opening
 			if n == null or (option.targets.has(h) and not n.targets.has(h)):
 				n = option
 	if n == null or e.stun != CombatUnit.STUN_NONE:
-		_hit(h, e, attack, true, true)
+		_attack(h, e, attack, true, true)
 		if not multi:
-			_trigger_bleed(h)
+			_after_action(h)
 		_try_double(h, e, true)
 		return true
 	n.live = false
@@ -739,18 +854,18 @@ func _fight(h: CombatUnit, e: CombatUnit, attack: Dictionary, n: Intent, opening
 		n.targets[0] = h
 	_event("clash", {"src": h, "dst": e})
 	if h.speed() >= e.speed():
-		_hit(h, e, attack, false, true)
+		_attack(h, e, attack, false, true)
 		if not multi:
-			_trigger_bleed(h)
+			_after_action(h)
 		if e.can_act():
 			_enemy_strikes(n, h)
 	else:
 		_enemy_strikes(n, h)
 		if not h.can_act() or not e.alive():
 			return false
-		_hit(h, e, attack, false, true)
+		_attack(h, e, attack, false, true)
 		if not multi:
-			_trigger_bleed(h)
+			_after_action(h)
 	return true
 
 
@@ -758,7 +873,7 @@ func _unmatched(n: Intent) -> void:
 	n.live = false
 	if not n.enemy.can_act():
 		return
-	_event("attack", {"src": n.enemy, "dst": n.targets[0], "text": Intent.TYPES[n.type].name})
+	_event("attack", {"src": n.enemy, "dst": n.targets[0], "text": n.skill.name})
 	_enemy_strikes(n, null)
 	if n.targets.size() == 1:
 		_try_double(n.enemy, n.targets[0], true)
@@ -769,93 +884,116 @@ func _enemy_strikes(n: Intent, matched_by: CombatUnit) -> void:
 	for t in n.targets:
 		if t.alive() and n.enemy.can_act():
 			swung = true
-			_hit(n.enemy, t, _enemy_profile(n), t != matched_by, true)
+			_attack(n.enemy, t, _attack_profile(n.enemy, n.skill, t), t != matched_by, true)
 	if swung:
-		_trigger_bleed(n.enemy)
+		if n.round_declared > int(n.enemy.locked.get(n.move, round_number)): # Used since it was locked
+			n.enemy.locked.erase(n.move)
+		_after_action(n.enemy)
 
 
 func _try_double(a: CombatUnit, d: CombatUnit, can_counter: bool) -> void:
-	if a.can_act() and d.alive() and a.speed() >= DOUBLE_SPEED * d.speed():
+	if a.can_act() and d.alive() and _doubles(a, d):
 		_event("note", {"dst": a, "text": "Double!"})
-		_hit(a, d, _basic_profile(a), true, can_counter)
-		_trigger_bleed(a)
+		_attack(a, d, _attack_profile(a, a.normal_attack, d), true, can_counter)
+		_after_action(a)
+
+
+func _doubles(a: CombatUnit, d: CombatUnit) -> bool:
+	return a.speed() * 100 >= rules.double_speed * d.speed()
 
 
 func _hit_chance(a: CombatUnit, d: CombatUnit) -> int:
-	return clampi(a.chance("accuracy") - d.chance("dodge"), 0, 100)
+	return clampi(a.chance(Stats.Special.ACCURACY) - d.chance(Stats.Special.DODGE), 0, 100)
 
 
 func _crit_chance(a: CombatUnit, d: CombatUnit) -> int:
-	return clampi(a.chance("crit") - d.chance("crit_avoid"), 0, 100)
+	return clampi(a.chance(Stats.Special.CRIT) - d.chance(Stats.Special.CRIT_AVOID), 0, 100)
 
 
 ## Bonuses add together, then Weaken and Fortify reduce the total.
 func _damage(raw: float, a: CombatUnit, d: CombatUnit, extra: float, unguarded: bool, crit: bool) -> int:
 	var bonus := 1.0 + a.power_bonus() + extra
 	if unguarded:
-		bonus += UNGUARDED_BONUS
+		bonus += rules.unguarded_bonus / 100.0
 	if crit:
 		bonus += a.crit_damage() - 1.0
 	return maxi(1, roundi(raw * bonus * a.damage_dealt_mult() * d.damage_taken_mult()))
 
 
-func _hit(a: CombatUnit, d: CombatUnit, attack: Dictionary, unguarded: bool, can_counter: bool, is_counter := false) -> void:
+## What an attack deals if every hit lands and none of them crit or get blocked.
+func _total_damage(attack: Dictionary, a: CombatUnit, d: CombatUnit, unguarded: bool) -> int:
+	var hits: int = attack.skill.hit_count
+	return hits * _damage(attack.raw / hits, a, d, attack.extra, unguarded, false)
+
+
+## One attack on one target: every hit, then what it does on top, then the counter.
+func _attack(a: CombatUnit, d: CombatUnit, attack: Dictionary, unguarded: bool, can_counter: bool, is_counter := false) -> void:
 	if not d.alive() or not a.alive():
 		return
-	if not _roll(_hit_chance(a, d)):
-		_event("dodge", {"src": a, "dst": d})
-		if can_counter and d.class_id == "troll":
-			_try_counter(d, a)
-		return
-	var crit := _roll(_crit_chance(a, d))
-	if is_counter and a.got_em:
-		crit = true
-		a.got_em = false
-	var damage := _damage(attack.raw, a, d, attack.extra, unguarded, crit)
-	var drain: float = attack.drain
-	if attack.breaker and unguarded:
-		drain *= BREAKER_UNGUARDED
-	var blocked := _roll(d.chance("block"))
-	if blocked:
-		damage = maxi(1, roundi(damage * 0.5))
-		drain *= 0.5
-	var absorbed := mini(d.shield, damage)
-	var through := damage - absorbed
-	if attack.crush:
-		through = maxi(through, floori(damage / 2.0))
-	d.shield -= absorbed
-	d.hp = maxi(0, d.hp - through)
-	var share := float(through) / damage
-	if attack.breaker:
-		share = maxf(share, BREAKER_THROUGH_SHIELD)
-	if d.stun == CombatUnit.STUN_NONE:
-		d.stamina = maxf(0.0, d.stamina - drain * share)
-	_event("hit", {"src": a, "dst": d, "amount": through, "absorbed": absorbed, "crit": crit, "blocked": blocked,
-		"counter": is_counter, "unguarded": unguarded})
-	if through == 0 and d.class_id == "shut_in":
-		_add_stack(d, d, "fortify", 3)
-	_check_death(d)
+	var skill: SkillData = attack.skill
+	var sure_crit := a.status_with(StatusData.Rule.NEXT_COUNTER_CRITS) if is_counter else null
+	var landed := false
+	for i in skill.hit_count:
+		if d.alive() and _hit(a, d, attack, unguarded, is_counter, sure_crit != null):
+			landed = true
+	if landed and sure_crit != null:
+		a.set_stacks(sure_crit, 0)
 	if not d.alive():
 		return
-	if d.stamina <= 0.0 and d.stun == CombatUnit.STUN_NONE:
+	for effect in skill.effects:
+		if landed or effect.even_if_dodged:
+			_apply_effect(a, d, effect, {"skill": skill})
+	if landed:
+		_trigger(PassiveData.Trigger.ON_HIT, a, d, {"skill": skill})
+		_trigger(PassiveData.Trigger.WHEN_HIT, d, a)
+	if can_counter and (landed or d.has_passive_rule(PassiveData.Rule.COUNTER_AFTER_DODGE)):
+		_try_counter(d, a)
+
+
+## One hit of an attack. Returns false if it was dodged.
+func _hit(a: CombatUnit, d: CombatUnit, attack: Dictionary, unguarded: bool, is_counter: bool, sure_crit: bool) -> bool:
+	if not _roll(_hit_chance(a, d)):
+		_event("dodge", {"src": a, "dst": d})
+		return false
+	var skill: SkillData = attack.skill
+	var crit := _roll(_crit_chance(a, d)) or sure_crit
+	var damage := _damage(attack.raw / skill.hit_count, a, d, attack.extra, unguarded, crit)
+	var drain := float(skill.stamina_drain) / skill.hit_count
+	if unguarded:
+		drain *= skill.unguarded_drain / 100.0
+	var blocked := _roll(d.chance(Stats.Special.BLOCK))
+	if blocked:
+		damage = maxi(1, roundi(damage * (100 - rules.block_reduction) / 100.0))
+		drain *= (100 - rules.block_reduction) / 100.0
+	var absorbed := mini(d.shield, damage)
+	var through := damage - absorbed
+	if skill.damage_type == SkillData.DamageType.CRUSH:
+		through = maxi(through, floori(damage * rules.crush_through / 100.0))
+	d.shield -= absorbed
+	d.hp = maxi(0, d.hp - through)
+	if d.stun == CombatUnit.STUN_NONE:
+		d.stamina = maxf(0.0, d.stamina - drain * maxf(float(through) / damage, skill.drain_through_shield / 100.0))
+	_event("hit", {"src": a, "dst": d, "amount": through, "absorbed": absorbed, "crit": crit, "blocked": blocked,
+		"counter": is_counter, "unguarded": unguarded})
+	if through == 0:
+		_trigger(PassiveData.Trigger.SHIELD_TAKES_ALL, d, a)
+	_check_death(d)
+	if d.alive() and d.stamina <= 0.0 and d.stun == CombatUnit.STUN_NONE:
 		d.stun = CombatUnit.STUN_NOW
 		_cancel_intents(d)
 		_event("stun", {"dst": d, "text": "STUNNED!"})
-	if int(attack.get("bleed", 0)) > 0 and _effect_lands(a, d):
-		_add_stack(a, d, "bleed", attack.bleed)
-	if can_counter:
-		_try_counter(d, a)
+	return true
 
 
 ## A counter is a normal attack, and can't be countered itself.
 func _try_counter(d: CombatUnit, a: CombatUnit) -> void:
-	if not d.can_act() or not a.alive() or not _roll(d.chance("counter")):
+	if not d.can_act() or not a.alive() or not _roll(d.chance(Stats.Special.COUNTER)):
 		return
-	var attack := _basic_profile(d)
+	var attack := _attack_profile(d, d.normal_attack, a)
 	attack.extra = d.counter_damage() - 1.0
 	_event("note", {"dst": d, "text": "Counter!"})
-	_hit(d, a, attack, false, false, true)
-	_trigger_bleed(d)
+	_attack(d, a, attack, false, false, true)
+	_after_action(d)
 
 
 func _check_death(u: CombatUnit) -> void:
@@ -880,15 +1018,20 @@ func _cancel_intents(u: CombatUnit) -> void:
 
 # --- Helpers -----------------------------------------------------------------
 
-func _add_stack(src: CombatUnit, dst: CombatUnit, key: String, amount: int) -> void:
+func _add_stack(src: CombatUnit, dst: CombatUnit, status: StatusData, amount: int) -> void:
 	if amount <= 0:
 		return
-	dst.stacks[key] += amount
-	_event("stack", {"src": src, "dst": dst, "text": "+%d %s" % [amount, SkillDB.STACK_NAMES[key]], "stack": key})
+	dst.set_stacks(status, dst.count(status.id) + amount)
+	var text := "+%d %s" % [amount, status.name]
+	if status.is_switch():
+		text = status.name
+	elif status.max_stacks > 0:
+		text = "%s %d/%d" % [status.name, dst.count(status.id), status.max_stacks]
+	_event("stack", {"src": src, "dst": dst, "text": text, "stack": status.id})
 
 
 func effect_chance(a: CombatUnit, d: CombatUnit) -> int:
-	return clampi(a.chance("effect_chance") - d.chance("effect_resist"), 0, 100)
+	return clampi(a.chance(Stats.Special.EFFECT_CHANCE) - d.chance(Stats.Special.EFFECT_RESIST), 0, 100)
 
 
 func _effect_lands(a: CombatUnit, d: CombatUnit) -> bool:
@@ -922,6 +1065,10 @@ func _event(type: String, data := {}) -> void:
 
 
 func _take_events() -> Array[Dictionary]:
+	if outcome() == WON and not battle_ended: # Every way to win ends up here
+		battle_ended = true
+		for h in living(heroes):
+			_trigger(PassiveData.Trigger.END_OF_BATTLE, h)
 	var result := _events
 	_events = []
 	return result

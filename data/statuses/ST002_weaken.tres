@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="StatusData" format=3]
+
+[ext_resource type="Script" path="res://data/types/status_data.gd" id="1_f6w7c"]
+
+[resource]
+script = ExtResource("1_f6w7c")
+kind = 1
+short_name = "Weak"
+color = Color(0.45882353, 0.39607844, 0.4862745, 1)
+affects = 3
+per_stack = -2
+limit = 50
+fades = 2
+id = "ST002"
+name = "Weaken"
+text = "{per_stack}% damage dealt per stack, up to {limit}%."

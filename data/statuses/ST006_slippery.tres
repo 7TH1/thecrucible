@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="StatusData" format=3]
+
+[ext_resource type="Script" path="res://data/types/status_data.gd" id="1_l1l2s"]
+
+[resource]
+script = ExtResource("1_l1l2s")
+short_name = "Slip"
+color = Color(0.17254902, 0.5176471, 0.5019608, 1)
+affects = 2
+special_stat = 1
+per_stack = 2
+id = "ST006"
+name = "Slippery"
+text = "{per_stack}% Dodge per stack."

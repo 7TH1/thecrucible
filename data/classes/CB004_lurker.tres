@@ -1,0 +1,34 @@
+[gd_resource type="Resource" script_class="ClassData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_dep2y"]
+[ext_resource type="Script" path="res://data/types/class_requirement.gd" id="2_00ifn"]
+[ext_resource type="Script" path="res://data/types/class_data.gd" id="3_n7j81"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_dravs"]
+[ext_resource type="Resource" path="res://data/passives/PC007_paper_trail.tres" id="5_dr83o"]
+[ext_resource type="Resource" path="res://data/passives/PC008_hard_to_ignore.tres" id="6_4w666"]
+[ext_resource type="Resource" path="res://data/skills/SH021_toxic.tres" id="7_hvhok"]
+[ext_resource type="Resource" path="res://data/skills/SH022_spread_the_word.tres" id="8_4vi1u"]
+[ext_resource type="Resource" path="res://data/skills/SH023_call_out.tres" id="9_sq31d"]
+[ext_resource type="Resource" path="res://data/skills/SH024_left_on_read.tres" id="10_lrmbm"]
+[ext_resource type="Resource" path="res://data/skills/SH025_shadowban.tres" id="11_80uug"]
+[ext_resource type="Resource" path="res://data/skills/SH026_subtweet.tres" id="12_ict45"]
+
+[resource]
+script = ExtResource("3_n7j81")
+type = 4
+health_growth = 3.8
+growths = Dictionary[int, int]({
+0: 30,
+1: 60,
+2: 65,
+3: 115,
+4: 150
+})
+starter_skills = Array[ExtResource("4_dravs")]([ExtResource("7_hvhok"), ExtResource("8_4vi1u"), ExtResource("9_sq31d"), ExtResource("10_lrmbm"), ExtResource("11_80uug"), ExtResource("12_ict45")])
+starter_passives = Array[ExtResource("1_dep2y")]([ExtResource("5_dr83o"), ExtResource("6_4w666")])
+weapon_types = Array[int]([4, 1])
+armor_types = Array[int]([0, 1])
+id = "CB004"
+name = "Lurker"
+text = "Poisons, locks attacks and opens gaps for the team."
+notes = "Weapon and armor types are guesses until Commander picks them. The whole kit sits in the starter lists until skill picks are built."

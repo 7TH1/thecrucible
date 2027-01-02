@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="CharacterData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_pxrbr"]
+[ext_resource type="Script" path="res://data/types/character_data.gd" id="2_1ciku"]
+[ext_resource type="Resource" path="res://data/classes/CB003_troll.tres" id="3_d06ro"]
+
+[resource]
+script = ExtResource("2_1ciku")
+archetype = "Speedster"
+colors = Array[Color]([Color(0.37254903, 0.56078434, 0.29411766, 1), Color(0.8509804, 0.6431373, 0.25490198, 1), Color(0.7882353, 0.56078434, 0.4, 1)])
+starting_class = ExtResource("3_d06ro")
+health = 44
+stats = Dictionary[int, int]({
+0: 12,
+1: 11,
+2: 12,
+3: 15,
+4: 13
+})
+id = "CH003"
+name = "Kit"
+text = "Duelist who lived for the rematch and the argument."

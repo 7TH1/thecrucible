@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_o305y"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="2_ynnva"]
+[ext_resource type="Resource" path="res://data/statuses/ST010_warning.tres" id="3_lhypm"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_lptt2"]
+
+[sub_resource type="Resource" id="Resource_7lbk4"]
+script = ExtResource("2_ynnva")
+status = ExtResource("3_lhypm")
+flat = 1
+even_if_dodged = true
+
+[resource]
+script = ExtResource("4_lptt2")
+scaling = Dictionary[int, int]({
+0: 100
+})
+effects = Array[ExtResource("1_o305y")]([SubResource("Resource_7lbk4")])
+id = "SH002"
+name = "Warn"
+text = "Deal {damage} and give the target {e1} Warning. {status1}"

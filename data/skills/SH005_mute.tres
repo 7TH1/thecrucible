@@ -1,0 +1,22 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_em022"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="2_m6k24"]
+[ext_resource type="Resource" path="res://data/statuses/ST011_muted.tres" id="3_fehdk"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_16a2f"]
+
+[sub_resource type="Resource" id="Resource_v4swy"]
+script = ExtResource("2_m6k24")
+status = ExtResource("3_fehdk")
+flat = 1
+can_be_resisted = true
+
+[resource]
+script = ExtResource("4_16a2f")
+kind = 1
+cooldown = 1
+stamina_drain = 0
+effects = Array[ExtResource("1_em022")]([SubResource("Resource_v4swy")])
+id = "SH005"
+name = "Mute"
+text = "Silence an enemy: it can't cast its next buffs or debuffs."

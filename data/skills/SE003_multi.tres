@@ -1,0 +1,16 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_sny08"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="2_m88y6"]
+
+[resource]
+script = ExtResource("2_m88y6")
+max_targets = 2
+cost = 0
+scaling = Dictionary[int, int]({
+0: 75
+})
+stamina_drain = 18
+id = "SE003"
+name = "Multi"
+text = "Deals {damage} to {targets} heroes."

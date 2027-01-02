@@ -1,6 +1,6 @@
 class_name CutsceneCast
 extends RefCounted
-## Everyone who can appear in a cutscene: the playable characters from Roster, plus the people below.
+## Everyone who can appear in a cutscene: the playable characters from the database, plus the people below.
 ## To use finished art, save it as res://cutscene/portraits/<id>.png and it replaces the placeholder.
 
 const PORTRAITS := "res://cutscene/portraits/%s.png"
@@ -41,26 +41,38 @@ const PRIMORDIA := [
 ## The id for a name or id as written in a scene file, or "" if there is nobody like that.
 static func find(who: String) -> String:
 	var wanted := who.strip_edges().to_lower()
-	for group: Dictionary in [Roster.CHARACTERS, OTHERS]:
-		for id: String in group:
-			if wanted == id or wanted == String(group[id].name).to_lower():
-				return id
+	if _character(wanted) != null:
+		return wanted
+	for id: String in OTHERS:
+		if wanted == id or wanted == String(OTHERS[id].name).to_lower():
+			return id
 	return ""
 
 
+## The playable character with this cutscene id, or null. Their id is their name in lower case.
+static func _character(id: String) -> CharacterData:
+	for c: CharacterData in Database.list("CH"):
+		if c.script_name() == id:
+			return c
+	return null
+
+
 static func display_name(id: String) -> String:
-	return Roster.CHARACTERS[id].name if Roster.CHARACTERS.has(id) else OTHERS[id].name
+	var c := _character(id)
+	return c.name if c != null else OTHERS[id].name
 
 
 static func color(id: String) -> Color:
-	return Color(Roster.CHARACTERS[id].colors[0] if Roster.CHARACTERS.has(id) else OTHERS[id].color)
+	var c := _character(id)
+	return c.colors[0] if c != null else Color(OTHERS[id].color)
 
 
 static func portrait(id: String) -> Texture2D:
 	if ResourceLoader.exists(PORTRAITS % id):
 		return load(PORTRAITS % id)
-	if Roster.CHARACTERS.has(id):
-		return PaperDoll.make_texture(Roster.make_hero(id, Roster.CHARACTERS[id].class, 1))
+	var c := _character(id)
+	if c != null:
+		return PaperDoll.make_texture(Roster.make_hero(c, c.starting_class, 1))
 	var colors := {"w": Color("efe6da"), "k": Color("2b2330"), "g": Color("e0b23c"),
 		"c": color(id), "d": color(id).darkened(0.35)}
 	var image := Image.create(PaperDoll.SIZE.x, PaperDoll.SIZE.y, false, Image.FORMAT_RGBA8)

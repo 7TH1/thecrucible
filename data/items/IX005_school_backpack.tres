@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="AccessoryData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_j4666"]
+[ext_resource type="Resource" path="res://data/passives/PI005_packed_lunch.tres" id="2_6gnfc"]
+[ext_resource type="Script" path="res://data/types/accessory_data.gd" id="3_rhujr"]
+
+[resource]
+script = ExtResource("3_rhujr")
+type = 4
+passives = Array[ExtResource("1_j4666")]([ExtResource("2_6gnfc")])
+flavor = "There's a sandwich in there somewhere."
+cost = 120
+id = "IX005"
+name = "School Backpack"

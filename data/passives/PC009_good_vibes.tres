@@ -1,0 +1,21 @@
+[gd_resource type="Resource" script_class="PassiveData" format=3]
+
+[ext_resource type="Script" path="res://data/types/stat_conversion.gd" id="1_a366u"]
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="2_10huw"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="3_m1tcb"]
+[ext_resource type="Resource" path="res://data/statuses/ST001_power_up.tres" id="4_gkw81"]
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="5_lbvcx"]
+
+[sub_resource type="Resource" id="Resource_brdrg"]
+script = ExtResource("3_m1tcb")
+status = ExtResource("4_gkw81")
+flat = 5
+
+[resource]
+script = ExtResource("5_lbvcx")
+trigger = 7
+who = 1
+effects = Array[ExtResource("2_10huw")]([SubResource("Resource_brdrg")])
+id = "PC009"
+name = "Good Vibes"
+text = "Every hero you heal gains {e1} Power Up."

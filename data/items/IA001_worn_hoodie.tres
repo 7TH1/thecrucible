@@ -1,0 +1,14 @@
+[gd_resource type="Resource" script_class="ArmorData" format=3]
+
+[ext_resource type="Script" path="res://data/types/passive_data.gd" id="1_23ggw"]
+[ext_resource type="Script" path="res://data/types/armor_data.gd" id="2_kav1q"]
+
+[resource]
+script = ExtResource("2_kav1q")
+special_mods = Dictionary[int, int]({
+1: 5
+})
+flavor = "Smells like three in the morning."
+cost = 80
+id = "IA001"
+name = "Worn Hoodie"

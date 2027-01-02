@@ -2,21 +2,23 @@ class_name CombatUnit
 extends RefCounted
 ## One fighter's numbers and current state. The rules that change it live in Battle.
 
-const MAX_AP := 5
-const ROLL_CAP := 75
 const STUN_NONE := 0
 const STUN_NOW := 1 ## Just broken: loses the rest of this round.
 const STUN_TURN := 2 ## Sitting out a full turn.
 
 var index := -1 ## Position in Battle.heroes or Battle.enemies.
 var is_hero := false
-var type_id := ""
-var class_id := ""
+var data: DbEntry ## CharacterData for heroes, EnemyData for enemies.
+var job: ClassData
 var display_name := ""
 var level := 1
-var stats := {}
-var special := {}
-var skills: Array[String] = []
+var stats: Dictionary[Stats.Primary, int] = {} ## With gear and passives, before boosts.
+var special: Dictionary[Stats.Special, int] = {}
+var skills: Array[SkillData] = []
+var normal_attack: SkillData ## Also used for counters and double hits.
+var passives: Array[PassiveData] = []
+var gear: Array[EquipmentData] = []
+var dodge_limit := 100
 
 var hp := 0
 var max_hp := 0
@@ -24,26 +26,20 @@ var shield := 0
 var stamina := 0.0
 var max_stamina := 100
 var ap := 0
-var stacks := {}
-var warnings := 0
+var stacks := {} ## Status ID -> stacks. Statuses at 0 aren't in here.
 var stun := STUN_NONE
-var silenced := false
-var locked_next := false ## A 2-turn Lock removes one attack next round.
 var openings := 0
-var got_em := false
-var main_event := false
 var cast_wait := 0
 var used_this_turn := {}
-var ready_round := {} ## Skill id -> first round it can be used again.
+var ready_round := {} ## SkillData or EnemyMove -> first round it can be used again.
+var locked := {} ## EnemyMove -> round it was locked. Gone once the enemy has used the move again.
 
 
 func reset() -> void:
 	hp = max_hp
 	shield = 0
 	stamina = max_stamina
-	stacks = {}
-	for key: String in SkillDB.STACK_NAMES:
-		stacks[key] = 0
+	stacks.clear()
 
 
 func alive() -> bool:
@@ -54,46 +50,121 @@ func can_act() -> bool:
 	return hp > 0 and stun == STUN_NONE
 
 
-func stat(key: String) -> int:
-	return int(stats[key])
+func count(status_id: String) -> int:
+	return stacks.get(status_id, 0)
+
+
+func set_stacks(status: StatusData, amount: int) -> void:
+	if status.max_stacks > 0:
+		amount = mini(amount, status.max_stacks)
+	if amount > 0:
+		stacks[status.id] = amount
+	else:
+		stacks.erase(status.id)
+
+
+## The status with this rule on the fighter, or null.
+func status_with(rule: StatusData.Rule) -> StatusData:
+	for id: String in stacks:
+		var s := Database.status(id)
+		if s.rule == rule:
+			return s
+	return null
+
+
+func has_passive_rule(rule: PassiveData.Rule) -> bool:
+	return passives.any(func(p: PassiveData) -> bool: return p.rule == rule)
+
+
+## A primary stat with its boosts. Leave out a status to ignore what it adds.
+func stat(key: Stats.Primary, without: StatusData = null) -> int:
+	return floori(exact_stat(key, without))
 
 
 func speed() -> float:
-	return stats.speed * (1.0 - minf(0.5, 0.02 * stacks.slow))
+	return exact_stat(Stats.Primary.SPEED)
 
 
-## Chance in percent, before the attacker's or defender's opposing stat.
-func chance(key: String) -> int:
+func exact_stat(key: Stats.Primary, without: StatusData = null) -> float:
+	var base: int = stats[key]
+	var up := 0
+	var down := 0
+	var share := 0
+	for id: String in stacks:
+		var s := Database.status(id)
+		if s.affects != StatusData.Affects.PRIMARY_STAT or s.primary_stat != key or s == without:
+			continue
+		if not s.is_flat_boost():
+			share += _change(s)
+		elif s.per_stack > 0:
+			up += s.per_stack * stacks[id]
+		else:
+			down -= s.per_stack * stacks[id]
+	var rules := Database.rules
+	var value := base + mini(up, floori(base * rules.primary_boost_cap / 100.0))
+	value = maxi(value - down, mini(value, rules.primary_down_floor))
+	return value * (100 + share) / 100.0
+
+
+## What a status adds in total, within its own limit.
+func _change(s: StatusData) -> int:
+	var most := s.cap()
+	var overcharge := status_with(StatusData.Rule.OVERCHARGE)
+	if overcharge != null and overcharge.linked_status == s:
+		most *= 2
+	return clampi(s.per_stack * int(stacks[s.id]), -most, most)
+
+
+func _total_change(affects: StatusData.Affects, sign_wanted: int) -> int:
+	var total := 0
+	for id: String in stacks:
+		var s := Database.status(id)
+		if s.affects == affects and signi(s.per_stack) == sign_wanted:
+			total += _change(s)
+	return total
+
+
+## A special stat in percent, before the attacker's or defender's opposing stat.
+func chance(key: Stats.Special) -> int:
 	var value: int = special[key]
+	for p in passives:
+		for c in p.conversions:
+			if c.to == key:
+				value += floori(stat(c.from) * c.percent / 100.0)
+	for id: String in stacks:
+		var s := Database.status(id)
+		if s.affects == StatusData.Affects.SPECIAL_STAT and s.special_stat == key:
+			value += _change(s)
 	match key:
-		"dodge": value = mini(ROLL_CAP, value + 2 * int(stacks.slippery))
-		"counter": value = mini(ROLL_CAP, value + 2 * int(stacks.smug))
-		"block": value = mini(ROLL_CAP, value)
-	return value
+		Stats.Special.DODGE: value = mini(value, mini(Database.rules.roll_cap, dodge_limit))
+		Stats.Special.COUNTER, Stats.Special.BLOCK: value = mini(value, Database.rules.roll_cap)
+		Stats.Special.CRIT_DAMAGE: value = clampi(value, 100, Database.rules.crit_damage_cap)
+		Stats.Special.COUNTER_DAMAGE: value = mini(value, Database.rules.counter_damage_cap)
+	return maxi(0, value)
 
 
 func crit_damage() -> float:
-	return minf(2.5, special.crit_damage / 100.0)
+	return chance(Stats.Special.CRIT_DAMAGE) / 100.0
 
 
 func counter_damage() -> float:
-	return minf(2.0, special.counter_damage / 100.0)
+	return chance(Stats.Special.COUNTER_DAMAGE) / 100.0
 
 
-## Extra damage from Power Up, as a fraction.
+## Extra damage from statuses such as Power Up, as a fraction. It adds to the unguarded and crit bonuses.
 func power_bonus() -> float:
-	return minf(2.0 if main_event else 1.0, 0.03 * stacks.power_up)
+	return _total_change(StatusData.Affects.DAMAGE_DEALT, 1) / 100.0
 
 
+## Statuses such as Weaken, which reduce the total.
 func damage_dealt_mult() -> float:
-	return 1.0 - minf(0.5, 0.02 * stacks.weaken)
+	return maxi(0, 100 + _total_change(StatusData.Affects.DAMAGE_DEALT, -1)) / 100.0
 
 
 func damage_taken_mult() -> float:
-	return 1.0 - minf(0.5, 0.02 * stacks.fortify)
+	return maxi(0, 100 + _total_change(StatusData.Affects.DAMAGE_TAKEN, -1) + _total_change(StatusData.Affects.DAMAGE_TAKEN, 1)) / 100.0
 
 
 ## Small copy of what the screen shows, so animations can catch up with the rules.
 func snapshot() -> Dictionary:
-	return {"hp": hp, "shield": shield, "stamina": stamina, "stacks": stacks.duplicate(), "warnings": warnings,
-		"stun": stun, "silenced": silenced, "openings": openings, "ap": ap, "got_em": got_em, "main_event": main_event}
+	return {"hp": hp, "shield": shield, "stamina": stamina, "stacks": stacks.duplicate(), "stun": stun, "openings": openings, "ap": ap}

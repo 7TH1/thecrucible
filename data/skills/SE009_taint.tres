@@ -1,0 +1,24 @@
+[gd_resource type="Resource" script_class="SkillData" format=3]
+
+[ext_resource type="Script" path="res://data/types/effects/skill_effect.gd" id="1_5jghb"]
+[ext_resource type="Script" path="res://data/types/effects/status_effect.gd" id="2_echl7"]
+[ext_resource type="Resource" path="res://data/statuses/ST003_poison.tres" id="3_wxeoy"]
+[ext_resource type="Script" path="res://data/types/skill_data.gd" id="4_us4tr"]
+
+[sub_resource type="Resource" id="Resource_hhvp6"]
+script = ExtResource("2_echl7")
+status = ExtResource("3_wxeoy")
+scaling = Dictionary[int, int]({
+4: 50
+})
+can_be_resisted = true
+
+[resource]
+script = ExtResource("4_us4tr")
+kind = 1
+cost = 0
+stamina_drain = 0
+effects = Array[ExtResource("1_5jghb")]([SubResource("Resource_hhvp6")])
+id = "SE009"
+name = "Taint"
+text = "Gives a hero Poison equal to {e1}."
