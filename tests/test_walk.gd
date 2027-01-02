@@ -45,6 +45,15 @@ func _click(at: Vector2) -> void:
 	await _frames(2)
 
 
+## Clicks the newest button with this text on the battle screen.
+func _press_button(text: String) -> void:
+	var found: Array = current_scene.ui.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == text)
+	if found.is_empty():
+		check(false, "There is a %s button" % text)
+		return
+	await _click(found[-1].get_global_rect().get_center())
+
+
 func _frames(count: int) -> void:
 	for i in count:
 		await physics_frame
@@ -143,9 +152,29 @@ func _run() -> void:
 		check(await _scene_is("res://combat/ui/battle_screen.tscn") and not events.busy, "The sphere leads to the battle sim")
 		await _shot("battle_sim")
 		if not use_mouse:
-			var back: Button = current_scene.ui.find_children("*", "Button", true, false).filter(func(b: Button) -> bool: return b.text == "Back to lobby")[0]
-			await _click(back.get_global_rect().get_center())
+			await _press_button("Back to lobby")
 			check(await _scene_is("res://lobby/lobby.tscn"), "Back to lobby works")
+
+	await _press_button("Start fight")
+	check(current_scene.battle != null and current_scene.busy, "The fight starts")
+	await _press_button("Back to lobby")
+	check(await _scene_is("res://lobby/lobby.tscn"), "Back to lobby works in the middle of a fight")
+	await _frames(90) # Long enough for anything the fight left waiting to go wrong
+
+	events.change_map("res://combat/ui/battle_screen.tscn")
+	await _scene_is("res://combat/ui/battle_screen.tscn")
+	await _press_button("Start fight")
+	var deadline := Time.get_ticks_msec() + 20000
+	while current_scene.busy and Time.get_ticks_msec() < deadline:
+		await process_frame
+	await _shot("fight")
+	for e: CombatUnit in current_scene.battle.enemies:
+		e.hp = 0
+	current_scene._finish()
+	await _frames(2)
+	await _shot("fight_over")
+	await _press_button("Back to lobby")
+	check(await _scene_is("res://lobby/lobby.tscn"), "Back to lobby works after a fight")
 
 	print("%d failed" % _failures)
 	quit(1 if _failures > 0 else 0)

@@ -3,6 +3,7 @@ extends Node
 
 const PANEL_HEIGHT := 206.0
 const SPEEDS: Array[float] = [1.0, 2.0, 4.0]
+const LOBBY := "res://lobby/lobby.tscn"
 
 static var _skip_setup := false
 static var _speed := 0
@@ -50,7 +51,7 @@ func _ready() -> void:
 	var setup := SetupPanel.new()
 	center.add_child(setup)
 	setup.options_pressed.connect(options.open)
-	setup.lobby_pressed.connect(Events.change_map.bind("res://lobby/lobby.tscn"))
+	setup.lobby_pressed.connect(Events.change_map.bind(LOBBY))
 	setup.start.connect(func() -> void:
 		center.queue_free()
 		_start())
@@ -111,6 +112,7 @@ func _build_ui() -> void:
 	top.add_child(speed)
 	top.add_child(UiStyle.button("Log", func() -> void: _log.get_parent().visible = not _log.get_parent().visible))
 	top.add_child(UiStyle.button("Change team", _leave.bind(false)))
+	top.add_child(UiStyle.button("Back to lobby", Events.change_map.bind(LOBBY)))
 	_options_button = UiStyle.button("Options", options.open)
 	top.add_child(_options_button)
 
@@ -673,6 +675,7 @@ func _finish() -> void:
 	var buttons := HBoxContainer.new()
 	buttons.add_child(UiStyle.button("Fight again", _leave.bind(true)))
 	buttons.add_child(UiStyle.button("Change team", _leave.bind(false)))
+	buttons.add_child(UiStyle.button("Back to lobby", Events.change_map.bind(LOBBY)))
 	rows.add_child(buttons)
 
 
