@@ -110,6 +110,10 @@ static func _accessory(image: Image, u: CombatUnit) -> void:
 		"marionette": # Strings
 			for x: int in [5, 11, 16]:
 				image.fill_rect(Rect2i(x, 1, 1, 14 if x != 11 else 4), dark)
+		"dummy": # Target on the chest
+			image.fill_rect(Rect2i(8, 14, 6, 6), Color("b5483a"))
+			image.fill_rect(Rect2i(9, 15, 4, 4), Color.WHITE)
+			image.fill_rect(Rect2i(10, 16, 2, 2), Color("b5483a"))
 		"hammerhand":
 			image.fill_rect(Rect2i(15, 16, 8, 7), dark)
 			image.fill_rect(Rect2i(16, 17, 6, 5), metal)

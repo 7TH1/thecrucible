@@ -22,6 +22,7 @@ func _init() -> void:
 	_test_struck_first()
 	_test_shared_targets()
 	_test_every_skill_runs()
+	_test_dummies()
 	_test_full_fights()
 	if "report" in OS.get_cmdline_user_args():
 		_report()
@@ -479,6 +480,25 @@ func _test_every_skill_runs() -> void:
 			else:
 				check(not b.use_instant(h, skill_id, target).is_empty(), skill_id + " works")
 			equal(h.ap, 5 - int(SkillDB.get_skill(skill_id).cost), skill_id + " costs its action points")
+
+
+func _test_dummies() -> void:
+	var heroes: Array[CombatUnit] = [Roster.make_hero("wren", "shut_in", 20)]
+	var enemies: Array[CombatUnit] = []
+	for id: String in Roster.FORMATIONS.dummies.enemies:
+		enemies.append(Roster.make_enemy(id, 1, "easy"))
+	var b := Battle.new()
+	b.setup(heroes, enemies, 3)
+	for round_index in 4:
+		heroes[0].hp = heroes[0].max_hp
+		enemies[0].silenced = true
+		b.begin_round()
+		equal(b.intents.map(func(n: Intent) -> String: return n.type), ["single", "single", "single", "single", "single"],
+				"Every dummy declares one single target attack")
+		check(not enemies[0].silenced, "Mute wears off a dummy")
+		for u: CombatUnit in heroes + enemies:
+			check(u.shield == 0 and u.stacks.values().all(func(n: int) -> bool: return n == 0), "Dummies never buff or debuff")
+		_finish(b)
 
 
 func _test_full_fights() -> void:

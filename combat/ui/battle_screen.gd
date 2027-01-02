@@ -368,7 +368,10 @@ func _unit_hovered(u: CombatUnit) -> void:
 		return
 	var text := "%s: Power %d, Speed %d, Skill %d, Stamina %d/%d" % [u.display_name, u.stat("power"), roundi(u.speed()), u.stat("skill"), u.stamina, u.max_stamina]
 	if not u.is_hero and u.alive() and u.stun == CombatUnit.STUN_NONE:
-		text += "\nNext cast: %s" % ("this coming round" if u.cast_wait <= 1 else "in %d rounds" % u.cast_wait)
+		if Roster.ENEMIES[u.type_id].casts.is_empty():
+			text += "\nNever casts"
+		else:
+			text += "\nNext cast: %s" % ("this coming round" if u.cast_wait <= 1 else "in %d rounds" % u.cast_wait)
 	for key: String in u.stacks:
 		if u.stacks[key] > 0:
 			text += "\n%s %d: %s" % [SkillDB.STACK_NAMES[key], u.stacks[key], SkillDB.STACK_TEXT[key]]

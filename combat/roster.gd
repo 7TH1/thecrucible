@@ -63,6 +63,9 @@ const ENEMIES := {
 		"attacks": ["breaker"], "casts": ["shield"], "cast_count": 1, "cast_every": 3, "color": "8a8f98"},
 	"hex_doll": {"name": "Hex Doll", "hp": 42, "power": 14, "skill": 18, "speed": 18, "stamina": 60, "intents": 1,
 		"attacks": ["single", "area"], "casts": ["poison", "weaken"], "cast_count": 1, "cast_every": 2, "color": "7d5a94"},
+	# For testing: the Mannequin's numbers, but it never casts.
+	"dummy": {"name": "Dummy", "hp": 50, "power": 16, "skill": 16, "speed": 20, "stamina": 60, "intents": 1,
+		"attacks": ["single"], "casts": [], "cast_count": 0, "cast_every": 1, "color": "c2a36b"},
 	"seamstress": {"name": "The Seamstress", "hp": 110, "power": 18, "skill": 16, "speed": 21, "stamina": 120, "intents": 2,
 		"attacks": ["single", "multi"], "breaker_each_round": true, "casts": ["shield", "poison", "power_up"], "cast_count": 1, "cast_every": 2,
 		"special": {"effect_resist": 10}, "color": "b03a5b", "scale": 1.25},
@@ -74,6 +77,7 @@ const ENEMIES := {
 
 const FORMATIONS := {
 	"normals": {"name": "Five normal enemies", "enemies": ["mannequin", "marionette", "hammerhand", "hex_doll", "mannequin"]},
+	"dummies": {"name": "Five dummies", "enemies": ["dummy", "dummy", "dummy", "dummy", "dummy"]},
 	"elite": {"name": "Elite and three normals", "enemies": ["seamstress", "mannequin", "marionette", "hex_doll"]},
 	"boss": {"name": "Boss: The Curator", "enemies": ["curator"]},
 }
