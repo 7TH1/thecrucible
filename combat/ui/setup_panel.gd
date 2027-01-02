@@ -111,6 +111,6 @@ func _refresh() -> void:
 		_characters[slot].select(Roster.CHARACTERS.keys().find(pair[0]))
 		_classes[slot].select(Roster.CLASSES.keys().find(pair[1]))
 		var u := Roster.make_hero(pair[0], pair[1], config.level)
-		_details[slot].text = "%s\n\nHealth %d   Power %d   Will %d\nPerception %d   Speed %d   Skill %d\n\n%s\n%s" % [
-			Roster.CHARACTERS[pair[0]].bio, u.max_hp, u.stat("power"), u.stat("will"), u.stat("perception"),
+		_details[slot].text = "%s: %s\n\nHealth %d   Power %d   Will %d\nPerception %d   Speed %d   Skill %d\n\n%s\n%s" % [
+			Roster.CHARACTERS[pair[0]].archetype, Roster.CHARACTERS[pair[0]].bio, u.max_hp, u.stat("power"), u.stat("will"), u.stat("perception"),
 			u.stat("speed"), u.stat("skill"), Roster.CLASSES[pair[1]].text, Roster.CLASSES[pair[1]].passives]

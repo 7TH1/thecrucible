@@ -82,16 +82,28 @@ func _finish(b: Battle) -> void:
 func _test_stats() -> void:
 	var dez := Roster.make_hero("dez", "moderator", 20)
 	equal([dez.max_hp, dez.stat("power"), dez.stat("will"), dez.stat("perception"), dez.stat("speed"), dez.stat("skill")],
-		[137, 42, 31, 15, 14, 25], "Dez at level 20 matches the design doc")
+		[137, 43, 33, 19, 18, 27], "Dez at level 20 matches the design doc")
 	var kit := Roster.make_hero("kit", "troll", 20)
-	equal([kit.max_hp, kit.stat("power"), kit.stat("speed"), kit.stat("skill")], [108, 21, 42, 29], "Kit at level 20")
-	equal(kit.chance("counter"), 30, "Kit starts with 30% Counter")
+	equal([kit.max_hp, kit.stat("power"), kit.stat("speed"), kit.stat("skill")], [108, 24, 43, 32], "Kit at level 20")
+	equal(kit.chance("counter"), 25, "A Troll starts with 25% Counter")
 	kit.stacks.smug = 100
 	equal(kit.chance("counter"), 75, "Counter stops at 75%")
+	var best_stats := {}
 	for id: String in Roster.CHARACTERS:
-		var c: Dictionary = Roster.CHARACTERS[id]
-		equal(c.base.reduce(func(a, x): return a + x), 50, id + " has 50 base points")
-		equal(c.growth.reduce(func(a, x): return a + x), 400, id + " has 400% growth")
+		var points: Array = Roster.CHARACTERS[id].base.map(func(x: int) -> int: return x - 10)
+		equal(points.reduce(func(a, x): return a + x), 13, id + " has 13 points on top of 10 each")
+		equal([points.max(), points.count(5)], [5, 1], id + " has +5 in one stat")
+		check(points.min() == 1, id + " has +1 in another stat, and none lower")
+		best_stats[points.find(5)] = true
+		check(not Roster.CHARACTERS[id].has("growth"), id + " has no growths")
+		# With no class bonuses, everyone starts with the same special stats, and never grows.
+		var first := Roster.make_hero(id, "outcast", 1)
+		var last := Roster.make_hero(id, "outcast", 20)
+		equal([last.max_hp, last.stats], [first.max_hp, first.stats], id + " doesn't grow as an Outcast")
+		equal(first.skills, [SkillDB.BASIC] as Array[String], "An Outcast only has the normal attack")
+		equal(["dodge", "block", "counter", "crit"].map(first.chance), [5, 5, 5, 5], id + " has 5% in each roll")
+		equal([first.crit_damage(), first.counter_damage()], [1.1, 1.1], id + "'s crits and counters deal 110%")
+	equal(best_stats.size(), Roster.STATS.size(), "There is one archetype for each primary stat")
 
 
 func _test_clash_and_unguarded() -> void:
@@ -150,7 +162,7 @@ func _test_shields_and_damage_types() -> void:
 	a.main_event = true
 	equal(b._damage(10.0, a, d, 0.0, false, false), 30, "Main Event raises the cap to +200%")
 	a.stacks.power_up = 0
-	equal(b._damage(10.0, a, d, 0.0, true, true), 20, "Crit and unguarded bonuses add together")
+	equal(b._damage(10.0, a, d, 0.0, true, true), 16, "Crit and unguarded bonuses add together")
 
 
 func _test_lock_and_opening() -> void:
@@ -508,7 +520,7 @@ func _test_full_fights() -> void:
 	for formation: String in Roster.FORMATIONS:
 		for i in 20:
 			seed_value += 1
-			var team := [[chars[i % 5], classes[(i + seed_value) % 5]], [chars[(i + 1) % 5], classes[(i * 2) % 5]], [chars[(i + 3) % 5], classes[(i * 3 + 1) % 5]]]
+			var team := [[chars[i % 5], classes[(i + seed_value) % 6]], [chars[(i + 1) % 5], classes[(i * 2) % 6]], [chars[(i + 3) % 5], classes[(i * 3 + 1) % 6]]]
 			var result := _auto_fight(team, formation, 1 + (i * 7) % 20, "normal", seed_value)
 			check(result.outcome != Battle.ONGOING, "Fight %d ends" % seed_value)
 
