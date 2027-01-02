@@ -15,6 +15,7 @@ var selected := false
 var targetable := false
 var pick_text := "" ## Order in which this fighter was picked, such as "1" or "1, 3".
 var incoming := 0
+var lethal := false ## The incoming damage would defeat this fighter.
 
 
 func setup(u: CombatUnit) -> void:
@@ -74,7 +75,7 @@ func _draw() -> void:
 	if alive:
 		_draw_chips(font, top + 53)
 		if incoming > 0:
-			draw_rect(Rect2(20, -2, size.x - 40, 18), UiStyle.ACCENT if incoming >= state.hp + state.shield else UiStyle.INK)
+			draw_rect(Rect2(20, -2, size.x - 40, 18), UiStyle.ACCENT if lethal else UiStyle.INK)
 			draw_string(font, Vector2(20, 12), "Incoming %d" % incoming, HORIZONTAL_ALIGNMENT_CENTER, size.x - 40, 12, Color.WHITE)
 
 

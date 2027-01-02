@@ -182,7 +182,12 @@ func _refresh() -> void:
 		view.selected = u == hero and not busy
 		view.targetable = _targetable(u)
 		view.pick_text = _pick_numbers(func(pick: Dictionary) -> bool: return pick.enemy == u)
-		view.incoming = battle.expected_damage(u) if u.is_hero and not battle.resolving else 0
+		view.incoming = 0
+		if u.is_hero and not battle.resolving:
+			var pure := battle.expected_pure_damage(u)
+			var attacks := battle.expected_damage(u)
+			view.incoming = attacks + pure
+			view.lethal = pure + maxi(0, attacks - u.shield) >= u.hp
 		view.show_state(u.snapshot())
 	_refresh_intents()
 	_refresh_queue()
@@ -568,7 +573,10 @@ func _play(events: Array[Dictionary]) -> void:
 				_log_line("\n[b]Round %d[/b]" % event.round)
 				_round_label.text = "Round %d" % event.round
 				pause = 0.1
-			"player_turn", "death": pause = 0.15
+			"phase":
+				_log_line("[i]%s[/i]" % event.text)
+				pause = 0.15
+			"death": pause = 0.15
 			"cast":
 				_log_line("%s uses %s." % [src.display_name, event.text])
 				_popup(src, event.text, UiStyle.PAPER)
@@ -597,7 +605,7 @@ func _play(events: Array[Dictionary]) -> void:
 				pause = 0.42
 			"damage":
 				stage.shake(dst, 0.4 / SPEEDS[_speed])
-				_popup(dst, "-%d %s" % [event.amount, event.label], Color("9fdc7a"), 20)
+				_popup(dst, "-%d %s" % [event.amount, event.label], Color("ff6f7d") if event.label == "Bleed" else Color("9fdc7a"), 20)
 				_log_line("  %s takes %d from %s." % [dst.display_name, event.amount, event.label])
 			"heal":
 				_popup(dst, "+%d" % event.amount, Color("9ff0b0"), 20)
