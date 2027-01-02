@@ -13,7 +13,8 @@ func _init() -> void:
 	_test_shields_and_damage_types()
 	_test_lock_and_opening()
 	_test_stun()
-	_test_upkeep()
+	_test_turn_flow()
+	_test_bleed()
 	_test_queue_costs()
 	_test_class_skills()
 	_test_bait_and_multi_clash()
@@ -191,7 +192,7 @@ func _test_stun() -> void:
 	equal([e.stun, e.stamina], [CombatUnit.STUN_NONE, 60.0], "Then it recovers with full Stamina")
 
 
-func _test_upkeep() -> void:
+func _test_turn_flow() -> void:
 	var b := _plain(["moderator"], ["mannequin"])
 	var e := b.enemies[0]
 	e.stacks.poison = 15
@@ -200,10 +201,122 @@ func _test_upkeep() -> void:
 	e.warnings = 2
 	b.heroes[0].stacks.power_up = 20
 	b.heroes[0].main_event = true
+	b.intents.clear()
+	e.stun = CombatUnit.STUN_TURN
+	_finish(b)
+	equal([e.hp, e.stacks.poison, e.shield], [985, 7, 9], "End of combat: poison hurts a stunned enemy through its shield, then halves")
+	equal(b.heroes[0].stacks.power_up, 20, "Buffs last through combat")
+	e.stun = CombatUnit.STUN_NONE
 	b.begin_round()
 	equal([e.hp, e.stacks.poison, e.shield, e.stamina, e.warnings], [985, 7, 4, 30.0, 2],
-		"Upkeep: poison ignores shield, stacks halve, Stamina returns, Warnings stay")
+		"Turn start: shields halve, Stamina returns, poison waits, Warnings stay")
 	equal(b.heroes[0].stacks.power_up, 0, "Main Event burns out all Power Up")
+	# An enemy's debuff keeps its full value through the combat after it was cast.
+	b = _plain(["moderator"], ["hex_doll"])
+	var h := b.heroes[0]
+	h.stacks.fortify = 10
+	b.enemies[0].stacks.fortify = 10
+	b.enemies[0].cast_wait = 0
+	var events := b.begin_round()
+	var debuffs: int = h.stacks.weaken + h.stacks.poison
+	equal(debuffs, floori(b.enemies[0].stat("skill") / 2.0), "A fresh debuff isn't halved when the player's turn starts")
+	equal([h.stacks.fortify, b.enemies[0].stacks.fortify], [5, 5], "Both sides' buffs halve at their own turn start")
+	var order := events.filter(func(ev: Dictionary) -> bool: return ev.type in ["phase", "stack"])
+	equal(order.map(func(ev: Dictionary) -> String: return ev.text if ev.type == "phase" else "cast"),
+		["Enemy turn", "cast", "Your turn"], "Enemies cast between their turn start and the player's")
+	b.intents.clear()
+	_finish(b)
+	equal(h.stacks.weaken + h.stacks.poison, floori(debuffs / 2.0), "Debuffs halve at the end of combat")
+
+
+func _bleeds(events: Array[Dictionary], u: CombatUnit) -> Array:
+	return events.filter(func(ev: Dictionary) -> bool: return ev.get("label") == "Bleed" and ev.dst == u) \
+		.map(func(ev: Dictionary) -> int: return ev.amount)
+
+
+func _all_steps(b: Battle) -> Array[Dictionary]:
+	var events: Array[Dictionary] = []
+	b.end_turn()
+	while b.has_steps():
+		events.append_array(b.resolve_step())
+	return events
+
+
+func _test_bleed() -> void:
+	# Commander's example: 10 Bleed, a hit adds more, the enemy replies, then the total triggers.
+	var b := _plain(["troll"], ["mannequin"])
+	b.intents.clear()
+	var h := b.heroes[0]
+	var e := b.enemies[0]
+	h.stats.speed = 25
+	e.stacks.bleed = 10
+	e.shield = 500
+	var total := 10 + floori(h.stat("skill") * 0.75)
+	_declare(b, 0, "single", 0)
+	b.queue_attack(h, "cheap_shot", e)
+	var events := _all_steps(b)
+	equal(_bleeds(events, e), [total], "New Bleed is added before the reply triggers it")
+	equal([e.hp, e.stacks.bleed], [1000 - total, floori(total * 0.75)], "Bleed ignores shield and loses 25%")
+	b.begin_round()
+	equal(e.stacks.bleed, floori(total * 0.75), "Bleed doesn't fade between rounds")
+	# One enemy, several attacks: once each. An area attack counts once.
+	b = _plain(["moderator", "troll", "shut_in"], ["curator"])
+	b.intents.clear()
+	e = b.enemies[0]
+	e.stats.speed = 1
+	e.stacks.bleed = 20
+	for hero in b.heroes:
+		hero.hp = 9999
+	_declare(b, 0, "single", 0)
+	_declare(b, 0, "area", 0).targets.assign(b.heroes)
+	equal(_bleeds(_all_steps(b), e), [20, 15], "Each attack triggers Bleed, an area attack only once")
+	# A multi-target hero attack is one action, and so are doubles and counters.
+	b = _plain(["moderator"], ["mannequin", "mannequin", "mannequin"])
+	b.intents.clear()
+	h = b.heroes[0]
+	h.stacks.bleed = 8
+	b.queue_attack(h, "purge", b.enemies[0])
+	equal(b.expected_pure_damage(h), 8, "The forecast counts Bleed from queued attacks")
+	equal(_bleeds(_all_steps(b), h), [8], "Purge triggers Bleed once")
+	for opening: bool in [true, false]:
+		b = _plain(["troll"], ["mannequin"])
+		b.intents.clear()
+		h = b.heroes[0]
+		h.stats.speed = 100
+		h.stacks.bleed = 8
+		b.enemies[0].openings = int(opening)
+		b.queue_attack(h, "normal_attack", b.enemies[0])
+		equal(_bleeds(_all_steps(b), h), [8, 6], "A double hit triggers Bleed again, opening: %s" % opening)
+	b = _plain(["troll"], ["mannequin", "mannequin"])
+	b.intents.clear()
+	h = b.heroes[0]
+	h.stacks.bleed = 8
+	_declare(b, 0, "single", 0)
+	_declare(b, 1, "single", 0)
+	b.queue_attack(h, "flame_war", b.enemies[0])
+	equal(_bleeds(_all_steps(b), h), [8], "Flame War triggers Bleed once")
+	b = _plain(["troll"], ["mannequin"])
+	h = b.heroes[0]
+	h.stacks.bleed = 8
+	h.special.counter = 75
+	var counters := 0
+	for attempt in 50:
+		if counters == 0:
+			b._try_counter(h, b.enemies[0])
+			counters = b._take_events().filter(func(ev: Dictionary) -> bool: return ev.get("text") == "Counter!").size()
+	equal([counters, h.stacks.bleed], [1, 6], "A counter triggers Bleed once")
+	# Bleeding out stops what comes next.
+	b = _plain(["moderator"], ["mannequin"])
+	b.intents.clear()
+	h = b.heroes[0]
+	e = b.enemies[0]
+	e.stats.speed = 99
+	e.hp = 5
+	e.stacks.bleed = 5
+	_declare(b, 0, "single", 0)
+	b.queue_attack(h, "normal_attack", e)
+	_all_steps(b)
+	equal(b.outcome(), Battle.WON, "An enemy can bleed out after striking first")
 
 
 func _test_queue_costs() -> void:

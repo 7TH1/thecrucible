@@ -6,6 +6,7 @@ extends RefCounted
 ## target: what the player clicks. "enemy", "intent", "ally", "other_ally", "self", "all_allies", "all_enemies".
 ## every:  1 = every turn, 2 = every other turn, 3 = every third turn.
 ## power/will/speed/skill/perception: share of that stat added to an attack's damage.
+## bleed:  share of Skill added as Bleed when an attack hits, unless it's resisted.
 
 const BASIC := "normal_attack"
 
@@ -69,6 +70,9 @@ const SKILLS := {
 	"hot_take": {
 		"name": "Hot Take", "cost": 2, "kind": "attack", "target": "enemy", "power": 0.7, "speed": 0.3, "drain": 25,
 		"text": "Deal 70% of Power plus 30% of Speed."},
+	"cheap_shot": { # Placeholder, so there is a way to cause Bleed
+		"name": "Cheap Shot", "cost": 2, "kind": "attack", "target": "enemy", "power": 0.5, "bleed": 0.75, "drain": 15,
+		"text": "Deal 50% of Power and add Bleed equal to 75% of Skill. Bleed deals its stacks as Pure damage after each action in combat, then loses 25%."},
 	"got_em": {
 		"name": "Got 'Em", "cost": 1, "kind": "instant", "target": "self", "effect": "got_em",
 		"text": "Your next counter this round is a critical hit."},
@@ -79,7 +83,7 @@ const SKILLS := {
 	# --- Lurker ---
 	"toxic": {
 		"name": "Toxic", "cost": 2, "kind": "instant", "target": "enemy", "stack": "poison", "skill_share": 0.75, "resistable": true,
-		"text": "Add Poison equal to 75% of Skill. Poison deals its stacks as Pure damage each upkeep, then halves."},
+		"text": "Add Poison equal to 75% of Skill. Poison deals its stacks as Pure damage at the end of combat, then halves."},
 	"spread_the_word": {
 		"name": "Spread the Word", "cost": 3, "kind": "instant", "target": "all_enemies", "stack": "poison", "skill_share": 0.4, "resistable": true,
 		"text": "Add Poison equal to 40% of Skill to every enemy."},
@@ -111,10 +115,10 @@ const SKILLS := {
 		"text": "Give every hero Power Up equal to 40% of Skill."},
 	"main_event": {
 		"name": "Main Event", "cost": 2, "kind": "instant", "target": "all_allies", "effect": "main_event", "every": 3,
-		"text": "Double every hero's Power Up this turn (up to 200% damage). At the next upkeep, all of it is gone."},
+		"text": "Double every hero's Power Up this turn (up to 200% damage). When your next turn starts, all of it is gone."},
 	"touch_grass": {
 		"name": "Touch Grass", "cost": 1, "kind": "instant", "target": "ally", "effect": "cleanse", "stamina": 20,
-		"text": "Halve a hero's Poison and Weaken, and restore 20 Stamina."},
+		"text": "Halve a hero's Poison, Bleed and Weaken, and restore 20 Stamina."},
 	"good_eye": {
 		"name": "Good Eye", "cost": 2, "kind": "attack", "target": "enemy", "power": 0.4, "perception": 0.5, "drain": 25,
 		"text": "Deal 40% of Power plus 50% of Perception."},
@@ -122,18 +126,19 @@ const SKILLS := {
 
 const STACK_NAMES := {
 	"power_up": "Power Up", "weaken": "Weaken", "poison": "Poison", "fortify": "Fortify", "smug": "Smug",
-	"slippery": "Slippery", "slow": "Slow", "pent_up": "Pent Up",
+	"slippery": "Slippery", "slow": "Slow", "pent_up": "Pent Up", "bleed": "Bleed",
 }
 
 const STACK_TEXT := {
 	"power_up": "+3% damage per stack, up to +100%.",
 	"weaken": "-2% damage dealt per stack, up to -50%.",
-	"poison": "Deals its stacks as Pure damage each upkeep.",
+	"poison": "Deals its stacks as Pure damage at the end of combat, then halves.",
 	"fortify": "-2% damage taken per stack, up to -50%.",
 	"smug": "+2% Counter per stack.",
 	"slippery": "+2% Dodge per stack.",
 	"slow": "-2% Speed per stack, up to -50%.",
 	"pent_up": "Fuel for Outburst.",
+	"bleed": "Deals its stacks as Pure damage after each attack, reply, counter or double hit made, then loses 25%.",
 }
 
 

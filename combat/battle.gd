@@ -2,8 +2,12 @@ class_name Battle
 extends RefCounted
 ## The combat rules, with no visuals. The screen calls these methods and plays back the events they return.
 ##
-## A round: begin_round() runs upkeep, enemy casts and enemy declarations. The player then calls
-## use_instant() and queue_attack(). end_turn() locks the queue in, and resolve_step() runs one fight at a time.
+## A round: begin_round() runs the enemy turn (regen, casts, declared attacks) and starts the player's turn
+## (regen). The player then calls use_instant() and queue_attack(). end_turn() locks the queue in, and
+## resolve_step() runs one fight at a time, then the end of combat, where poison triggers and debuffs halve.
+##
+## Bleed triggers after each action its owner takes in combat: an attack, reply, counter or double hit.
+## An attack on several targets is one action.
 
 const UNGUARDED_BONUS := 0.5
 const DOUBLE_SPEED := 1.5
@@ -12,6 +16,10 @@ const BREAKER_UNGUARDED := 1.5
 const BREAKER_THROUGH_SHIELD := 0.5
 const MAX_WARNINGS := 3
 const DETONATE := 2.5
+const BLEED_KEPT := 0.75 ## Share of Bleed left after it triggers.
+## These halve at the start of their owner's turn, and debuffs at the end of combat. Bleed only fades by triggering.
+const BUFFS: Array[String] = ["power_up", "fortify", "smug", "slippery", "pent_up"]
+const DEBUFFS: Array[String] = ["poison", "weaken", "slow"]
 const ONGOING := 0
 const WON := 1
 const LOST := 2
@@ -22,6 +30,7 @@ var intents: Array[Intent] = []
 var queue: Array[Dictionary] = []
 var round_number := 0
 var resolving := false
+var combat_ended := false
 var rng := RandomNumberGenerator.new()
 
 var _events: Array[Dictionary] = []
@@ -90,14 +99,14 @@ func begin_round() -> Array[Dictionary]:
 	queue.clear()
 	intents.clear()
 	_event("round", {"round": round_number})
-	if round_number > 1:
-		for u: CombatUnit in heroes + enemies:
-			_upkeep(u)
-	for h in heroes:
-		h.ap = CombatUnit.MAX_AP if h.can_act() else 0
-		h.used_this_turn.clear()
-	if outcome() != ONGOING:
-		return _take_events()
+	if round_number == 1:
+		for u: CombatUnit in heroes + enemies: # The party first, each side from left to right
+			_battle_start(u)
+		if outcome() != ONGOING:
+			return _take_events()
+	_event("phase", {"text": "Enemy turn"})
+	for e in enemies:
+		_turn_start(e)
 	for e in enemies:
 		if e.can_act():
 			_enemy_casts(e)
@@ -105,25 +114,27 @@ func begin_round() -> Array[Dictionary]:
 		if e.can_act():
 			_declare(e)
 		e.locked_next = false
-	_event("player_turn")
+	for h in heroes:
+		_turn_start(h)
+		h.ap = CombatUnit.MAX_AP if h.can_act() else 0
+		h.used_this_turn.clear()
+	_event("phase", {"text": "Your turn"})
 	return _take_events()
 
 
-func _upkeep(u: CombatUnit) -> void:
-	if not u.alive():
+## Where effects that trigger at the start of a battle go. Nothing has one yet.
+func _battle_start(_u: CombatUnit) -> void:
+	pass
+
+
+## Regen, and buffs and shields fading. Skipped in round 1, so start of battle effects keep their full value.
+func _turn_start(u: CombatUnit) -> void:
+	if round_number == 1 or not u.alive():
 		return
-	if u.stacks.poison > 0:
-		var damage: int = u.stacks.poison
-		u.hp = maxi(0, u.hp - damage)
-		_event("damage", {"dst": u, "amount": damage, "label": "Poison"})
-		_check_death(u)
-		if not u.alive():
-			return
 	if u.main_event:
 		u.main_event = false
 		u.stacks.power_up = 0
-	for key: String in u.stacks:
-		u.stacks[key] = floori(u.stacks[key] / 2.0)
+	_halve(u, BUFFS)
 	u.shield = floori(u.shield / 2.0)
 	u.openings = 0
 	u.got_em = false
@@ -138,6 +149,11 @@ func _upkeep(u: CombatUnit) -> void:
 			_event("note", {"dst": u, "text": "Recovered"})
 		_:
 			u.stamina = minf(u.max_stamina, u.stamina + STAMINA_REGEN)
+
+
+func _halve(u: CombatUnit, keys: Array[String]) -> void:
+	for key in keys:
+		u.stacks[key] = floori(u.stacks[key] / 2.0)
 
 
 func _data(e: CombatUnit) -> Dictionary:
@@ -314,8 +330,7 @@ func _apply_instant(h: CombatUnit, skill_id: String, skill: Dictionary, t: Comba
 			t.stacks.power_up *= 2
 			_event("buff", {"src": h, "dst": t, "text": "Power Up doubled!"})
 		"cleanse":
-			t.stacks.poison = floori(t.stacks.poison / 2.0)
-			t.stacks.weaken = floori(t.stacks.weaken / 2.0)
+			_halve(t, ["poison", "weaken", "bleed"])
 			_event("buff", {"src": h, "dst": t, "text": "Debuffs halved"})
 		"detonate":
 			var damage := roundi(t.stacks.poison * DETONATE)
@@ -531,7 +546,7 @@ func incoming_damage(n: Intent, h: CombatUnit, unguarded := true) -> int:
 	return _damage(n.enemy.stat("power") * n.share(), n.enemy, h, 0.0, unguarded, false)
 
 
-## Damage this hero should expect this round if nothing dodges, blocks or crits.
+## Attack damage this hero should expect this round if nothing dodges, blocks or crits.
 func expected_damage(h: CombatUnit) -> int:
 	var total := 0
 	for n in live_intents():
@@ -545,18 +560,30 @@ func expected_damage(h: CombatUnit) -> int:
 	return total
 
 
+## Damage that ignores shields: Bleed from this hero's queued attacks, then Poison. Counters and doubles can add more Bleed.
+func expected_pure_damage(h: CombatUnit) -> int:
+	var total := 0
+	var bleed: int = h.stacks.bleed
+	for item in queue:
+		if item.hero == h:
+			total += bleed
+			bleed = _bleed_left(bleed)
+	return total + int(h.stacks.poison)
+
+
 # --- Resolution --------------------------------------------------------------
 
 func end_turn() -> void:
 	resolving = true
+	combat_ended = false
 
 
-## True while there are fights left to play out this round.
+## True until every fight and the end of combat have played out this round.
 func has_steps() -> bool:
-	return resolving and outcome() == ONGOING and not (queue.is_empty() and live_intents().is_empty())
+	return resolving and outcome() == ONGOING and not combat_ended
 
 
-## Runs the next queued attack, or the next unmatched enemy attack once the queue is empty.
+## Runs the next queued attack, or the next unmatched enemy attack once the queue is empty, or else the end of combat.
 func resolve_step() -> Array[Dictionary]:
 	_events = []
 	if not queue.is_empty():
@@ -568,7 +595,38 @@ func resolve_step() -> Array[Dictionary]:
 				next = n
 		if next != null:
 			_unmatched(next)
+		elif not combat_ended:
+			_end_combat()
 	return _take_events()
+
+
+## Poison hurts everyone who has it, even if they didn't act. Debuffs halve afterwards.
+func _end_combat() -> void:
+	combat_ended = true
+	_event("phase", {"text": "End of combat"})
+	for u: CombatUnit in heroes + enemies:
+		if u.alive() and u.stacks.poison > 0:
+			_pure_damage(u, u.stacks.poison, "Poison")
+		_halve(u, DEBUFFS)
+
+
+func _pure_damage(u: CombatUnit, amount: int, label: String) -> void:
+	u.hp = maxi(0, u.hp - amount)
+	_event("damage", {"dst": u, "amount": amount, "label": label})
+	_check_death(u)
+
+
+## Call after each action a unit takes in combat.
+func _trigger_bleed(u: CombatUnit) -> void:
+	if not u.alive() or u.stacks.bleed <= 0:
+		return
+	var damage: int = u.stacks.bleed
+	u.stacks.bleed = _bleed_left(damage)
+	_pure_damage(u, damage, "Bleed")
+
+
+func _bleed_left(stacks: int) -> int:
+	return floori(stacks * BLEED_KEPT)
 
 
 func _resolve_item(item: Dictionary) -> void:
@@ -579,14 +637,18 @@ func _resolve_item(item: Dictionary) -> void:
 			_event("note", {"dst": h, "text": "%s lost" % skill.name})
 		return
 	_event("attack", {"src": h, "dst": item.enemy, "text": skill.name})
+	var multi := skill.has("clashes") or skill.has("enemies")
+	var swung := false
 	if skill.has("clashes"):
 		for id: int in item.intents:
 			var n := intent_by_id(id)
 			if n.live and h.can_act():
-				_fight(h, n.enemy, _attack_profile(h, item.skill, n.enemy), n, false)
+				if _fight(h, n.enemy, _attack_profile(h, item.skill, n.enemy), n, false, multi):
+					swung = true
+		if swung:
+			_trigger_bleed(h)
 		return
 	var struck := false
-	var swung := false
 	for e: CombatUnit in item.enemies:
 		if not e.alive() or not h.can_act():
 			continue
@@ -598,7 +660,7 @@ func _resolve_item(item: Dictionary) -> void:
 				n = option
 		var attack := _attack_profile(h, item.skill, e)
 		# A hero stunned or beaten before their blow lands doesn't use up or apply anything.
-		if not _fight(h, e, attack, n, item.openings.has(e)):
+		if not _fight(h, e, attack, n, item.openings.has(e), multi):
 			continue
 		swung = true
 		if skill.has("per_warning"):
@@ -612,6 +674,8 @@ func _resolve_item(item: Dictionary) -> void:
 				_event("note", {"dst": other, "text": "Warning %d/%d" % [other.warnings, MAX_WARNINGS]})
 	if skill.get("uses_pent_up", false) and swung:
 		h.stacks.pent_up = 0
+	if multi and swung:
+		_trigger_bleed(h)
 	if not struck:
 		_event("note", {"dst": h, "text": "No target left"})
 
@@ -624,7 +688,8 @@ func _attack_profile(h: CombatUnit, skill_id: String, enemy: CombatUnit) -> Dict
 	raw += h.stat("power") * float(skill.get("per_warning", 0.0)) * enemy.warnings
 	if skill.get("uses_pent_up", false):
 		raw += h.stacks.pent_up
-	return {"raw": raw, "extra": 0.0, "drain": float(skill.drain), "crush": skill.get("crush", false), "breaker": false}
+	return {"raw": raw, "extra": 0.0, "drain": float(skill.drain), "crush": skill.get("crush", false), "breaker": false,
+		"bleed": floori(h.stat("skill") * float(skill.get("bleed", 0.0)))}
 
 
 func _enemy_profile(n: Intent) -> Dictionary:
@@ -637,7 +702,8 @@ func _basic_profile(u: CombatUnit) -> Dictionary:
 
 ## A hero's attack on an enemy: into an Opening, a clash, or a free hit on an unguarded enemy.
 ## Returns false if the enemy struck first and the hero never got to attack.
-func _fight(h: CombatUnit, e: CombatUnit, attack: Dictionary, n: Intent, opening: bool) -> bool:
+## With multi, the caller triggers the hero's Bleed once after every target.
+func _fight(h: CombatUnit, e: CombatUnit, attack: Dictionary, n: Intent, opening: bool, multi: bool) -> bool:
 	if opening and e.openings > 0:
 		e.openings -= 1
 		_event("note", {"dst": e, "text": "Opening!"})
@@ -647,6 +713,8 @@ func _fight(h: CombatUnit, e: CombatUnit, attack: Dictionary, n: Intent, opening
 				if ally.class_id == "lurker":
 					_add_stack(ally, e, "poison", 5)
 					break
+		if not multi:
+			_trigger_bleed(h)
 		_try_double(h, e, false)
 		return true
 	if n == null:
@@ -659,6 +727,8 @@ func _fight(h: CombatUnit, e: CombatUnit, attack: Dictionary, n: Intent, opening
 				n = option
 	if n == null or e.stun != CombatUnit.STUN_NONE:
 		_hit(h, e, attack, true, true)
+		if not multi:
+			_trigger_bleed(h)
 		_try_double(h, e, true)
 		return true
 	n.live = false
@@ -667,6 +737,8 @@ func _fight(h: CombatUnit, e: CombatUnit, attack: Dictionary, n: Intent, opening
 	_event("clash", {"src": h, "dst": e})
 	if h.speed() >= e.speed():
 		_hit(h, e, attack, false, true)
+		if not multi:
+			_trigger_bleed(h)
 		if e.can_act():
 			_enemy_strikes(n, h)
 	else:
@@ -674,6 +746,8 @@ func _fight(h: CombatUnit, e: CombatUnit, attack: Dictionary, n: Intent, opening
 		if not h.can_act() or not e.alive():
 			return false
 		_hit(h, e, attack, false, true)
+		if not multi:
+			_trigger_bleed(h)
 	return true
 
 
@@ -688,15 +762,20 @@ func _unmatched(n: Intent) -> void:
 
 
 func _enemy_strikes(n: Intent, matched_by: CombatUnit) -> void:
+	var swung := false
 	for t in n.targets:
 		if t.alive() and n.enemy.can_act():
+			swung = true
 			_hit(n.enemy, t, _enemy_profile(n), t != matched_by, true)
+	if swung:
+		_trigger_bleed(n.enemy)
 
 
 func _try_double(a: CombatUnit, d: CombatUnit, can_counter: bool) -> void:
 	if a.can_act() and d.alive() and a.speed() >= DOUBLE_SPEED * d.speed():
 		_event("note", {"dst": a, "text": "Double!"})
 		_hit(a, d, _basic_profile(a), true, can_counter)
+		_trigger_bleed(a)
 
 
 func _hit_chance(a: CombatUnit, d: CombatUnit) -> int:
@@ -759,6 +838,8 @@ func _hit(a: CombatUnit, d: CombatUnit, attack: Dictionary, unguarded: bool, can
 		d.stun = CombatUnit.STUN_NOW
 		_cancel_intents(d)
 		_event("stun", {"dst": d, "text": "STUNNED!"})
+	if int(attack.get("bleed", 0)) > 0 and _effect_lands(a, d):
+		_add_stack(a, d, "bleed", attack.bleed)
 	if can_counter:
 		_try_counter(d, a)
 
@@ -771,6 +852,7 @@ func _try_counter(d: CombatUnit, a: CombatUnit) -> void:
 	attack.extra = d.counter_damage() - 1.0
 	_event("note", {"dst": d, "text": "Counter!"})
 	_hit(d, a, attack, false, false, true)
+	_trigger_bleed(d)
 
 
 func _check_death(u: CombatUnit) -> void:
