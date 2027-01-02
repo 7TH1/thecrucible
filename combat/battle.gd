@@ -164,6 +164,9 @@ func _enemy_casts(e: CombatUnit) -> void:
 	if e.cast_wait > 0:
 		return
 	var data := _data(e)
+	if data.casts.is_empty():
+		e.silenced = false
+		return
 	e.cast_wait = data.cast_every
 	if e.silenced:
 		e.silenced = false
